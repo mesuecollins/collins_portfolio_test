@@ -965,9 +965,19 @@ footer {
   border-color: var(--color-primary);
 }
 
-/* Footer (Copyright) */
+.contact-info-link {
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.contact-info-link:hover {
+  color: var(--color-primary);
+}
+
+/* Footer */
 footer {
-  padding: 2rem 0;
+  padding: 2.5rem 0 2rem;
   margin-top: 4rem;
   border-top: 1px solid rgba(255, 255, 255, 0.05);
   text-align: center;
@@ -975,6 +985,14 @@ footer {
 
 [data-theme="light"] footer {
   border-top: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.footer-social-links {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
 }
 
 .footer-content p {
