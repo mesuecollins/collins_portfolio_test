@@ -64,14 +64,24 @@ document.querySelectorAll('a[href^="#"]').forEach(anchor => {
     });
 });
 
-// Navbar Scroll Effect (Glassmorphism intensity)
+// Navbar Scroll Effect
 window.addEventListener('scroll', () => {
-    if (window.scrollY > 50) {
-        navbar.style.background = 'rgba(15, 23, 42, 0.9)';
-        navbar.style.boxShadow = '0 4px 6px -1px rgba(0, 0, 0, 0.1)';
+    if (window.scrollY > 20) {
+        navbar.classList.add('nav-scrolled');
     } else {
-        navbar.style.background = 'rgba(30, 41, 59, 0.7)'; // Default glass
-        navbar.style.boxShadow = 'none';
+        navbar.classList.remove('nav-scrolled');
+    }
+});
+
+// Active Link Highlight
+const currentPath = window.location.pathname;
+document.querySelectorAll('.nav-links a').forEach(link => {
+    const href = link.getAttribute('href');
+    if (
+        (currentPath === '/' && (href === '/' || href === '/index.html')) ||
+        (href !== '/' && href !== '#' && currentPath.endsWith(href))
+    ) {
+        link.classList.add('active');
     }
 });
 
