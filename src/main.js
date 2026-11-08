@@ -79,7 +79,8 @@ document.querySelectorAll('.nav-links a').forEach(link => {
     const href = link.getAttribute('href');
     if (
         (currentPath === '/' && (href === '/' || href === '/index.html')) ||
-        (href !== '/' && href !== '#' && currentPath.endsWith(href))
+        (href !== '/' && href !== '#' && currentPath.endsWith(href)) ||
+        (href === '/blog.html' && currentPath.includes('/blog-'))
     ) {
         link.classList.add('active');
     }
@@ -87,8 +88,8 @@ document.querySelectorAll('.nav-links a').forEach(link => {
 
 // Scroll Reveal Animation
 const observerOptions = {
-    threshold: 0.1,
-    rootMargin: "0px"
+    threshold: 0.01,
+    rootMargin: "0px 0px -20px 0px"
 };
 
 const observer = new IntersectionObserver((entries) => {
@@ -102,7 +103,12 @@ const observer = new IntersectionObserver((entries) => {
 
 document.querySelectorAll('.section, .hero-content').forEach(section => {
     section.classList.add('fade-in-section');
-    observer.observe(section);
+    const rect = section.getBoundingClientRect();
+    if (rect.top < window.innerHeight && rect.bottom > 0) {
+        requestAnimationFrame(() => section.classList.add('visible'));
+    } else {
+        observer.observe(section);
+    }
 });
 
 // 3D Tilt Effect for Cards

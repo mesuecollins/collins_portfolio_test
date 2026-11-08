@@ -18,9 +18,9 @@
     integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A=="
     crossorigin="anonymous" referrerpolicy="no-referrer" />
 
-  <title>Collins Mesue | Cloud & Hardware Engineer</title>
+  <title>Technical Blog & Speaking Articles | Collins Mesue</title>
   <meta name="description"
-    content="Portfolio of Mesue Collins Asibong - Google Certified Cloud Engineer, Kotlin Multiplatform Specialist, and Hardware Engineer.">
+    content="Technical deep dives and architectural guides by Mesue Collins Asibong from DevFest Kampala, GDG Cloud, and PyCon Africa on Google Cloud, Terraform, GKE, and Cloud Storage.">
 
   <!-- EmailJS SDK -->
   <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
@@ -59,80 +59,170 @@
       </div>
     </nav>
     <main>
-<section id="blog" class="section">
-        <div class="container">
-          <h2 class="section-title">Technical Blog</h2>
-          <p style="text-align: center; color: var(--color-text-muted); margin-bottom: 3rem; max-width: 600px; margin-left: auto; margin-right: auto;">
-            Insights and technical deep dives derived from my speaking engagements over the last five years, focusing on Google Cloud Platform, Kubernetes, and Cloud-Native architectures.
+      <section id="blog" class="section">
+        <div class="container" style="padding-top: 4rem;">
+          <h2 class="section-title">Technical Blog &amp; Talk Publications</h2>
+          <p style="text-align: center; color: var(--color-text-muted); margin-bottom: 3rem; max-width: 720px; margin-left: auto; margin-right: auto;">
+            Production architectures, hands-on workshops, and engineering deep dives adapted from my speaking engagements at <strong>DevFest Kampala</strong>, <strong>GDG Cloud Mbarara</strong>, <strong>GDG on Campus</strong>, and <strong>PyCon Africa</strong>—focusing on Google Cloud Platform, Terraform IaC, Kubernetes (GKE), and Cloud Storage.
           </p>
           <div class="projects-grid">
 
-            <!-- Blog Post 1 -->
-            <a href="/blog-k8s-terraform.html" class="project-card glass" style="display: block; text-decoration: none; color: inherit; cursor: pointer;">
-              <div style="padding: 2.5rem 2rem; text-align: center; font-size: 3.5rem; color: var(--color-primary); border-bottom: 1px solid var(--border-color);">
-                <i class="fa-brands fa-google"></i>
+            <!-- Blog Post 1: DevFest Kampala 2026 -->
+            <a href="/blog-terraform-state-drift.html" class="project-card glass" style="display: block; text-decoration: none; color: inherit; cursor: pointer;">
+              <div style="padding: 2.5rem 2rem; text-align: center; font-size: 3.5rem; color: #a855f7; border-bottom: 1px solid var(--border-color);">
+                <i class="fa-solid fa-shield-halved"></i>
               </div>
               <div class="project-content">
                 <div class="project-header">
-                  <h3>Scaling Microservices with GKE</h3>
-                  <span class="tag">GCP / K8s</span>
+                  <h3>Mastering Terraform State &amp; Drift Management on Google Cloud</h3>
+                  <span class="tag">GCP / Terraform</span>
                 </div>
-                <span style="display: block; font-size: 0.85rem; color: var(--color-text-muted); margin-bottom: 0.5rem;"><i class="fa-regular fa-clock"></i> 7 min read</span>
-                <p class="project-desc">A comprehensive guide on managing scalable and resilient microservices using Google Kubernetes Engine, expanding on my talk at GDG DevFest.</p>
+                <span style="display: block; font-size: 0.85rem; color: var(--color-text-muted); margin-bottom: 0.5rem;"><i class="fa-solid fa-microphone-lines"></i> DevFest Kampala 2026 &bull; <i class="fa-regular fa-clock"></i> 10 min read</span>
+                <p class="project-desc">Hardening remote Terraform state in Cloud Storage with Cloud KMS CMEK encryption, detecting out-of-band ClickOps drift via Cloud Build, and reconciling infrastructure declaratively with <code>import</code>, <code>moved</code>, and <code>check</code> blocks.</p>
                 <div class="project-links">
                   <span class="btn-sm" style="color: var(--color-primary);">Read Article <i class="fa-solid fa-arrow-right"></i></span>
                 </div>
               </div>
             </a>
 
-            <!-- Blog Post 2 -->
-            <a href="/blog-wordpress-gcp.html" class="project-card glass" style="display: block; text-decoration: none; color: inherit; cursor: pointer;">
+            <!-- Blog Post 2: PyCon Africa 2026 -->
+            <a href="/blog-hardware-diagnostics-cloud.html" class="project-card glass" style="display: block; text-decoration: none; color: inherit; cursor: pointer;">
+              <div style="padding: 2.5rem 2rem; text-align: center; font-size: 3.5rem; color: #10b981; border-bottom: 1px solid var(--border-color);">
+                <i class="fa-solid fa-microchip"></i>
+              </div>
+              <div class="project-content">
+                <div class="project-header">
+                  <h3>Automating Hardware Diagnostics: Resurrecting Motherboards with Python &amp; Raspberry Pi</h3>
+                  <span class="tag">Python / SPI BIOS</span>
+                </div>
+                <span style="display: block; font-size: 0.85rem; color: var(--color-text-muted); margin-bottom: 0.5rem;"><i class="fa-solid fa-microphone-lines"></i> PyCon Africa 2026 &bull; <i class="fa-regular fa-clock"></i> 9 min read</span>
+                <p class="project-desc">Building <code>py_programmer.py</code>—a standalone, pure-Python curses TUI BIOS flasher that speaks raw JEDEC opcodes over <code>/dev/spidev0.0</code> on a Raspberry Pi to recover bricked motherboards without <code>flashrom</code>.</p>
+                <div class="project-links">
+                  <span class="btn-sm" style="color: var(--color-primary);">Read Article <i class="fa-solid fa-arrow-right"></i></span>
+                </div>
+              </div>
+            </a>
+
+            <!-- Blog Post 3: Getting Started with GKE -->
+            <a href="/blog-gke-fundamentals.html" class="project-card glass" style="display: block; text-decoration: none; color: inherit; cursor: pointer;">
+              <div style="padding: 2.5rem 2rem; text-align: center; font-size: 3.5rem; color: #34a853; border-bottom: 1px solid var(--border-color);">
+                <i class="fa-solid fa-dharmachakra"></i>
+              </div>
+              <div class="project-content">
+                <div class="project-header">
+                  <h3>Getting Started with Google Kubernetes Engine (GKE): Clusters &amp; Autoscaling</h3>
+                  <span class="tag">GKE / Kubernetes</span>
+                </div>
+                <span style="display: block; font-size: 0.85rem; color: var(--color-text-muted); margin-bottom: 0.5rem;"><i class="fa-solid fa-microphone-lines"></i> GDG Cloud Workshop &bull; <i class="fa-regular fa-clock"></i> 7 min read</span>
+                <p class="project-desc">A foundational guide to Google Kubernetes Engine covering Autopilot vs. Standard clusters, deploying containerized workloads, exposing LoadBalancer Services, and configuring Horizontal Pod Autoscaling (HPA).</p>
+                <div class="project-links">
+                  <span class="btn-sm" style="color: var(--color-primary);">Read Article <i class="fa-solid fa-arrow-right"></i></span>
+                </div>
+              </div>
+            </a>
+
+            <!-- Blog Post 4: Google Cloud Storage Fundamentals -->
+            <a href="/blog-cloud-storage.html" class="project-card glass" style="display: block; text-decoration: none; color: inherit; cursor: pointer;">
               <div style="padding: 2.5rem 2rem; text-align: center; font-size: 3.5rem; color: var(--color-accent); border-bottom: 1px solid var(--border-color);">
-                <i class="fa-solid fa-server"></i>
+                <i class="fa-solid fa-database"></i>
               </div>
               <div class="project-content">
                 <div class="project-header">
-                  <h3>Deploying WordPress on GCP</h3>
-                  <span class="tag">DevOps / IaC</span>
+                  <h3>Google Cloud Storage Fundamentals: Storage Classes, IAM &amp; Lifecycle Rules</h3>
+                  <span class="tag">Cloud Storage</span>
                 </div>
-                <span style="display: block; font-size: 0.85rem; color: var(--color-text-muted); margin-bottom: 0.5rem;"><i class="fa-regular fa-clock"></i> 5 min read</span>
-                <p class="project-desc">A complete walkthrough of deploying a highly available WordPress website on Google Cloud Platform using Compute Engine and Cloud SQL.</p>
+                <span style="display: block; font-size: 0.85rem; color: var(--color-text-muted); margin-bottom: 0.5rem;"><i class="fa-solid fa-microphone-lines"></i> GDG Cloud Study Jam &bull; <i class="fa-regular fa-clock"></i> 6 min read</span>
+                <p class="project-desc">Practical walkthrough of Google Cloud Storage covering Standard, Nearline, Coldline, and Archive tiers, creating secure buckets with <code>gcloud storage</code>, Uniform Bucket-Level Access, and automated Object Lifecycle policies.</p>
                 <div class="project-links">
                   <span class="btn-sm" style="color: var(--color-primary);">Read Article <i class="fa-solid fa-arrow-right"></i></span>
                 </div>
               </div>
             </a>
 
-            <!-- Blog Post 3 -->
-            <a href="/blog-gke-orchestration.html" class="project-card glass" style="display: block; text-decoration: none; color: inherit; cursor: pointer;">
+            <!-- Blog Post 5: DevFest Kampala 2025 -->
+            <a href="/blog-compose-navigation.html" class="project-card glass" style="display: block; text-decoration: none; color: inherit; cursor: pointer;">
               <div style="padding: 2.5rem 2rem; text-align: center; font-size: 3.5rem; color: var(--color-secondary); border-bottom: 1px solid var(--border-color);">
+                <i class="fa-solid fa-route"></i>
+              </div>
+              <div class="project-content">
+                <div class="project-header">
+                  <h3>Mastering Type-Safe Navigation &amp; Cloud-Synced State in Jetpack Compose</h3>
+                  <span class="tag">Compose / Firestore</span>
+                </div>
+                <span style="display: block; font-size: 0.85rem; color: var(--color-text-muted); margin-bottom: 0.5rem;"><i class="fa-solid fa-microphone-lines"></i> DevFest Kampala &bull; <i class="fa-regular fa-clock"></i> 8 min read</span>
+                <p class="project-desc">Replacing brittle string routes with Kotlin Serialization compile-time type-safe navigation graphs, verified Cloud App Links, and single-source-of-truth state synchronization with Cloud Firestore.</p>
+                <div class="project-links">
+                  <span class="btn-sm" style="color: var(--color-primary);">Read Article <i class="fa-solid fa-arrow-right"></i></span>
+                </div>
+              </div>
+            </a>
+
+            <!-- Blog Post 6: GKE Orchestration -->
+            <a href="/blog-gke-orchestration.html" class="project-card glass" style="display: block; text-decoration: none; color: inherit; cursor: pointer;">
+              <div style="padding: 2.5rem 2rem; text-align: center; font-size: 3.5rem; color: var(--color-primary); border-bottom: 1px solid var(--border-color);">
                 <i class="fa-solid fa-cloud"></i>
               </div>
               <div class="project-content">
                 <div class="project-header">
-                  <h3>Orchestrating Containers with GKE</h3>
-                  <span class="tag">Serverless</span>
+                  <h3>Advanced Container Orchestration with GKE, Cloud Service Mesh &amp; GitOps</h3>
+                  <span class="tag">GKE / Service Mesh</span>
                 </div>
-                <span style="display: block; font-size: 0.85rem; color: var(--color-text-muted); margin-bottom: 0.5rem;"><i class="fa-regular fa-clock"></i> 6 min read</span>
-                <p class="project-desc">Best practices and deep dives into orchestrating containerized applications effectively using Google Kubernetes Engine.</p>
+                <span style="display: block; font-size: 0.85rem; color: var(--color-text-muted); margin-bottom: 0.5rem;"><i class="fa-solid fa-microphone-lines"></i> GDG Cloud Deep Dive &bull; <i class="fa-regular fa-clock"></i> 9 min read</span>
+                <p class="project-desc">Enterprise Kubernetes orchestration using Node Auto-Provisioning, Fleet-managed Cloud Service Mesh (strict mTLS), Artifact Registry, and Prometheus-verified Canary rollouts with Argo Rollouts.</p>
                 <div class="project-links">
                   <span class="btn-sm" style="color: var(--color-primary);">Read Article <i class="fa-solid fa-arrow-right"></i></span>
                 </div>
               </div>
             </a>
 
-            <!-- Blog Post 4 -->
+            <!-- Blog Post 7: K8s + Terraform -->
+            <a href="/blog-k8s-terraform.html" class="project-card glass" style="display: block; text-decoration: none; color: inherit; cursor: pointer;">
+              <div style="padding: 2.5rem 2rem; text-align: center; font-size: 3.5rem; color: #38bdf8; border-bottom: 1px solid var(--border-color);">
+                <i class="fa-brands fa-google"></i>
+              </div>
+              <div class="project-content">
+                <div class="project-header">
+                  <h3>Deploy Kubernetes Load Balancer &amp; Gateway Services with Terraform on GCP</h3>
+                  <span class="tag">GCP / K8s / IaC</span>
+                </div>
+                <span style="display: block; font-size: 0.85rem; color: var(--color-text-muted); margin-bottom: 0.5rem;"><i class="fa-solid fa-microphone-lines"></i> GDG DevFest Workshop &bull; <i class="fa-regular fa-clock"></i> 8 min read</span>
+                <p class="project-desc">Provisioning production-grade Google Kubernetes Engine (GKE) clusters with Cilium eBPF Dataplane V2, Workload Identity, and Regional BackendService Load Balancers using declarative Terraform HCL.</p>
+                <div class="project-links">
+                  <span class="btn-sm" style="color: var(--color-primary);">Read Article <i class="fa-solid fa-arrow-right"></i></span>
+                </div>
+              </div>
+            </a>
+
+            <!-- Blog Post 8: WordPress on GCP -->
+            <a href="/blog-wordpress-gcp.html" class="project-card glass" style="display: block; text-decoration: none; color: inherit; cursor: pointer;">
+              <div style="padding: 2.5rem 2rem; text-align: center; font-size: 3.5rem; color: #f59e0b; border-bottom: 1px solid var(--border-color);">
+                <i class="fa-solid fa-server"></i>
+              </div>
+              <div class="project-content">
+                <div class="project-header">
+                  <h3>Deploying a Highly Available Stateless WordPress Architecture on GCP</h3>
+                  <span class="tag">High Availability</span>
+                </div>
+                <span style="display: block; font-size: 0.85rem; color: var(--color-text-muted); margin-bottom: 0.5rem;"><i class="fa-solid fa-microphone-lines"></i> GDG Cloud Workshop &bull; <i class="fa-regular fa-clock"></i> 7 min read</span>
+                <p class="project-desc">Architecting a 99.99% available stateless web tier on Google Cloud with Multi-Zone MIGs, Cloud SQL Enterprise Regional HA, Memorystore Redis 7.2, Secret Manager, and Cloud Armor WAF.</p>
+                <div class="project-links">
+                  <span class="btn-sm" style="color: var(--color-primary);">Read Article <i class="fa-solid fa-arrow-right"></i></span>
+                </div>
+              </div>
+            </a>
+
+            <!-- Blog Post 9: Compute Startup Scripts -->
             <a href="/blog-compute-startup.html" class="project-card glass" style="display: block; text-decoration: none; color: inherit; cursor: pointer;">
               <div style="padding: 2.5rem 2rem; text-align: center; font-size: 3.5rem; color: #f4a261; border-bottom: 1px solid var(--border-color);">
                 <i class="fa-solid fa-terminal"></i>
               </div>
               <div class="project-content">
                 <div class="project-header">
-                  <h3>Remote Startup Scripts</h3>
-                  <span class="tag">GCE / Bash</span>
+                  <h3>Automating Shielded Compute Engine Deployments with Remote Startup Scripts</h3>
+                  <span class="tag">GCE / Security</span>
                 </div>
-                <span style="display: block; font-size: 0.85rem; color: var(--color-text-muted); margin-bottom: 0.5rem;"><i class="fa-regular fa-clock"></i> 4 min read</span>
-                <p class="project-desc">A step-by-step guide on automating Compute Engine instance configurations using remote bash scripts stored in Google Cloud Storage.</p>
+                <span style="display: block; font-size: 0.85rem; color: var(--color-text-muted); margin-bottom: 0.5rem;"><i class="fa-solid fa-microphone-lines"></i> GDG Cloud Study Jam &bull; <i class="fa-regular fa-clock"></i> 6 min read</span>
+                <p class="project-desc">Automating Debian 12 Shielded Compute Engine VMs using idempotent bootstrap scripts stored in Cloud Storage and scoped to dedicated least-privilege IAM Service Accounts.</p>
                 <div class="project-links">
                   <span class="btn-sm" style="color: var(--color-primary);">Read Article <i class="fa-solid fa-arrow-right"></i></span>
                 </div>

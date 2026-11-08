@@ -18,15 +18,14 @@
     integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A=="
     crossorigin="anonymous" referrerpolicy="no-referrer" />
 
-  <title>Collins Mesue | Cloud & Hardware Engineer</title>
+  <title>Deploying a Highly Available Stateless WordPress Architecture on GCP | Collins Mesue</title>
   <meta name="description"
-    content="Portfolio of Mesue Collins Asibong - Google Certified Cloud Engineer, Kotlin Multiplatform Specialist, and Hardware Engineer.">
+    content="Enterprise guide to deploying stateless, auto-scaling WordPress on Google Cloud Platform with Cloud SQL Regional HA, Memorystore Redis, Secret Manager, and Cloud Armor.">
 
   <!-- EmailJS SDK -->
   <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <script type="text/javascript">
     (function () {
-      // Initialize EmailJS - Please replace "YOUR_PUBLIC_KEY" with your actual key
       emailjs.init({
         publicKey: "87UqFbCUt16YBYUCn",
       });
@@ -62,83 +61,116 @@
 
       <section class="section">
         <div class="container" style="padding-top: 4rem;">
-          <h1 style="font-size: 3rem; margin-bottom: 1rem; color: var(--color-primary); line-height: 1.2;">Deploying a Highly Available WordPress Website on GCP</h1>
-          <span style="color: var(--color-text-muted); display: block; margin-bottom: 2rem;">By Mesue Collins Asibong &bull; Cloud Engineering</span>
+          <div class="article-meta-bar">
+            <a href="/blog.html" class="back-link"><i class="fa-solid fa-arrow-left"></i> Back to Blog</a>
+            <span class="tag">GDG Cloud Architecture &bull; High Availability</span>
+          </div>
+          <h1 style="font-size: 3rem; margin-bottom: 1rem; color: var(--color-primary); line-height: 1.2;">Deploying a Highly Available Stateless WordPress Architecture on GCP</h1>
+          <span style="color: var(--color-text-muted); display: block; margin-bottom: 2rem;">By Mesue Collins Asibong &bull; Cloud Architecture &bull; 7 min read</span>
           
           <img src="/images/wp_gcp_preview.png" alt="Stateless WordPress Architecture on GCP" style="width: 100%; border-radius: 12px; margin-bottom: 2.5rem; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); object-fit: cover; border: 1px solid rgba(255, 255, 255, 0.1);" />
 
           <div class="blog-content" style="max-width: 800px; color: var(--color-text); font-size: 1.1rem; line-height: 1.8;">
-            <p>Traditional WordPress deployments often rely on a single server, creating a single point of failure. In this tutorial, we will architect and deploy an enterprise-grade, stateless WordPress infrastructure on Google Cloud Platform that can scale to millions of visitors while maintaining 99.9% availability.</p>
+            <p>Traditional single-VM content management deployments create a brittle single point of failure where local disk exhaustion, database contention, or a zone outage takes down the entire site. In this updated architectural walkthrough, we design and deploy a 99.99% available, stateless WordPress platform on <strong>Google Cloud Platform (GCP)</strong> using <strong>Regional Managed Instance Groups (MIGs)</strong>, <strong>Cloud SQL Enterprise Plus / Regional HA</strong>, <strong>Cloud Memorystore for Redis</strong>, <strong>Secret Manager</strong>, and <strong>Google Cloud Armor</strong>.</p>
 
-            <div style="margin: 2rem 0; padding: 1.5rem; background: rgba(0,0,0,0.2); border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);">
-              <h4 style="margin-bottom: 1rem; color: var(--color-accent); text-align: center;">Enterprise Stateless WordPress Architecture</h4>
+            <div class="diagram-box" style="margin: 2rem 0; padding: 1.5rem; background: rgba(0,0,0,0.2); border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);">
+              <h4 style="margin-bottom: 1rem; color: var(--color-accent); text-align: center;">Enterprise Stateless WordPress Architecture on GCP</h4>
               <div class="mermaid" style="text-align: center;">
                 graph TD
-                  subgraph "Google Cloud Platform"
-                    LB[Global External Load Balancer]:::gcp
+                  subgraph GCP ["Google Cloud Platform"]
+                    Armor["Cloud Armor WAF + Cloud CDN"]:::sec
+                    LB["Global External Application Load Balancer"]:::gcp
                     
-                    subgraph "Managed Instance Group (MIG)"
-                      VM1[WP Node 1]:::vm
-                      VM2[WP Node 2]:::vm
-                      VM3[WP Node N...]:::vm
+                    subgraph MIG ["Multi-Zone Managed Instance Group"]
+                      VM1["Stateless WP Node Zone A"]:::vm
+                      VM2["Stateless WP Node Zone B"]:::vm
+                      VM3["Stateless WP Node Zone C"]:::vm
                     end
                     
-                    subgraph "Managed State Layer"
-                      DB[(Cloud SQL MySQL)]:::db
-                      Cache[(Cloud Memorystore Redis)]:::db
-                      Media[(Cloud Storage Bucket)]:::db
+                    subgraph StateLayer ["Private Managed State Layer"]
+                      DB[("Cloud SQL MySQL 8.0 Regional HA")]:::db
+                      Cache[("Memorystore Redis 7.2 HA")]:::db
+                      Media[("Cloud Storage + Cloud CDN")]:::db
+                      Secrets["Secret Manager"]:::sec
                     end
                     
-                    LB --> VM1
-                    LB --> VM2
-                    LB --> VM3
+                    Armor --> LB
+                    LB --> VM1 & VM2 & VM3
                     
-                    VM1 & VM2 & VM3 -->|JDBC| DB
-                    VM1 & VM2 & VM3 -->|Object API| Media
-                    VM1 & VM2 & VM3 -->|TCP 6379| Cache
+                    VM1 & VM2 & VM3 -->|Auth Proxy Private IP| DB
+                    VM1 & VM2 & VM3 -->|Stateless Media Offload| Media
+                    VM1 & VM2 & VM3 -->|Object Cache TCP 6379| Cache
+                    VM1 & VM2 & VM3 -.->|IAM Runtime Fetch| Secrets
                   end
                   
                   classDef gcp fill:#4285F4,stroke:#fff,stroke-width:2px,color:#fff
                   classDef vm fill:#34a853,stroke:#fff,stroke-width:2px,color:#fff
-                  classDef db fill:#f4b400,stroke:#fff,stroke-width:2px,color:#fff
+                  classDef db fill:#f4b400,stroke:#000,stroke-width:2px,color:#000
+                  classDef sec fill:#ea4335,stroke:#fff,stroke-width:2px,color:#fff
               </div>
             </div>
 
-            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 1: Provisioning Managed State (Cloud SQL & Redis)</h3>
-            <p>A stateless architecture requires that no data be stored on the application servers. We first provision our managed database and cache.</p>
-            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code># Create Cloud SQL Instance
-gcloud sql instances create wp-db-instance \
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 1: Provisioning Regional HA State (Cloud SQL &amp; Memorystore)</h3>
+            <p>A stateless compute tier requires that zero session state, database files, or user uploads reside on local VM boot disks. We provision <strong>Cloud SQL for MySQL 8.0</strong> with <code>--availability-type=REGIONAL</code> (synchronous primary-to-standby replication across two zones with automatic failover) over Private Services Access, alongside a High-Availability <strong>Cloud Memorystore for Redis 7.2</strong> instance for WordPress object caching:</p>
+            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>export PROJECT_ID=$(gcloud config get-value project)
+export REGION="us-central1"
+
+# 1. Create Regional HA Cloud SQL MySQL 8.0 Instance on Private VPC IP
+gcloud sql instances create wp-db-enterprise-ha \
     --database-version=MYSQL_8_0 \
-    --tier=db-f1-micro \
-    --region=us-central1
+    --edition=ENTERPRISE \
+    --tier=db-custom-2-8192 \
+    --availability-type=REGIONAL \
+    --region=$REGION \
+    --network=projects/${PROJECT_ID}/global/networks/default \
+    --no-assign-ip \
+    --storage-auto-increase
 
-# Create Cloud Memorystore for Redis
-gcloud redis instances create wp-cache \
-    --size=1 \
-    --region=us-central1</code></pre>
+# 2. Create Standard HA Cloud Memorystore for Redis 7.2
+gcloud redis instances create wp-object-cache \
+    --tier=STANDARD_HA \
+    --size=2 \
+    --region=$REGION \
+    --redis-version=redis_7_2 \
+    --network=default</code></pre>
 
-            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 2: Externalizing Media to Cloud Storage</h3>
-            <p>WordPress uploads normally go to <code>wp-content/uploads</code>. On GCP, we use the <strong>GCS Fuse</strong> or a specialized plugin to offload these assets to a bucket, allowing every node in the MIG to see the same media library.</p>
-            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>gsutil mb -l us-central1 gs://wp-media-assets-${PROJECT_ID}
-gsutil iam ch allUsers:objectViewer gs://wp-media-assets-${PROJECT_ID}</code></pre>
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 2: Offloading Media to Cloud Storage with `gcloud storage`</h3>
+            <p>WordPress normally writes user uploads to local disk at <code>wp-content/uploads</code>, which breaks immediately when a load balancer round-robins requests across multiple VMs. Using the modern <code>gcloud storage</code> CLI (replacing legacy `gsutil`), we provision a bucket with Uniform Bucket-Level Access and serve media globally via Cloud CDN:</p>
+            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>gcloud storage buckets create gs://wp-media-assets-${PROJECT_ID} \
+    --location=$REGION \
+    --uniform-bucket-level-access
 
-            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 3: Creating the Stateless VM Image</h3>
-            <p>We create a "Golden Image" with Apache, PHP, and WordPress pre-installed, but configured to use environment variables for database credentials. This allows the image to be identical across all scaling nodes.</p>
-            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code># Configuration snippet for wp-config.php
-define('DB_NAME', getenv('WP_DB_NAME'));
-define('DB_USER', getenv('WP_DB_USER'));
-define('DB_PASSWORD', getenv('WP_DB_PASS'));
-define('DB_HOST', getenv('WP_DB_HOST'));</code></pre>
+gcloud storage buckets add-iam-policy-binding gs://wp-media-assets-${PROJECT_ID} \
+    --member="allUsers" \
+    --role="roles/storage.objectViewer"</code></pre>
 
-            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 4: Configuring Autoscaling & Load Balancing</h3>
-            <p>We deploy the image into a Managed Instance Group (MIG). We set an autoscaling policy based on CPU utilization (e.g., scale out when CPU > 60%) and attach a Global HTTP(S) Load Balancer to distribute traffic and handle SSL termination.</p>
-            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>gcloud compute instance-groups managed set-autoscaling wp-mig \
-    --max-num-replicas=10 \
-    --target-cpu-utilization=0.6 \
-    --cool-down-period=90</code></pre>
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 3: Secret Manager Integration &amp; Stateless VM Golden Image</h3>
+            <p>Hardcoding database passwords in `wp-config.php` or plain-text VM metadata is a security vulnerability. Instead, our Golden Image runs the <strong>Cloud SQL Auth Proxy v2</strong> as a local systemd service (listening on `127.0.0.1:3306` with IAM database authentication or credentials pulled into tmpfs memory from <strong>Google Secret Manager</strong> at boot):</p>
+            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code># Store DB Password in Secret Manager
+printf "StrongProdSecret2026!" | gcloud secrets create wp-db-password --data-file=-
+
+# Runtime retrieval inside startup script into in-memory /run/secrets
+export WP_DB_PASS=$(gcloud secrets versions access latest --secret="wp-db-password")</code></pre>
+
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 4: Autoscaling MIG &amp; Cloud Armor Edge WAF Protection</h3>
+            <p>Finally, we deploy our stateless instance template across three zones in a Regional Managed Instance Group (MIG) with predictive autoscaling, and attach a <strong>Google Cloud Armor</strong> security policy at the Global External Application Load Balancer to block SQLi, XSS, and XML-RPC brute-force attacks at the Google edge:</p>
+            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code># 1. Configure Multi-Zone Autoscaling &amp; Autohealing
+gcloud compute instance-groups managed set-autoscaling wp-stateless-mig \
+    --region=$REGION \
+    --min-num-replicas=2 \
+    --max-num-replicas=15 \
+    --target-cpu-utilization=0.65 \
+    --cool-down-period=90
+
+# 2. Enforce OWASP Top 10 WAF rules at the Edge via Cloud Armor
+gcloud compute security-policies create wp-edge-armor-policy
+gcloud compute security-policies rules create 1000 \
+    --security-policy=wp-edge-armor-policy \
+    --expression="evaluatePreconfiguredWaf('sqli-v33-stable') || evaluatePreconfiguredWaf('xss-v33-stable')" \
+    --action=deny-403</code></pre>
 
             <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Summary</h3>
-            <p>By decoupling the application (MIG) from the state (SQL, Storage, Redis), we've created a WordPress site that is not only faster but virtually immune to server failures. This architecture is the foundation for any high-traffic enterprise web application on the cloud.</p>
+            <p>By decoupling stateless compute (Multi-Zone MIG) from regional high-availability state (Cloud SQL Regional HA, Memorystore Redis, and Cloud Storage) and hardening the perimeter with Secret Manager and Cloud Armor, we transform WordPress into a cloud-native, resilient web platform ready for millions of concurrent requests.</p>
             
             <!-- Mermaid JS -->
             <script type="module">

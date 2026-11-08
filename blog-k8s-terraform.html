@@ -18,15 +18,14 @@
     integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A=="
     crossorigin="anonymous" referrerpolicy="no-referrer" />
 
-  <title>Collins Mesue | Cloud & Hardware Engineer</title>
+  <title>Deploy Kubernetes Load Balancer & Gateway Services with Terraform on GCP | Collins Mesue</title>
   <meta name="description"
-    content="Portfolio of Mesue Collins Asibong - Google Certified Cloud Engineer, Kotlin Multiplatform Specialist, and Hardware Engineer.">
+    content="Production guide on provisioning Google Kubernetes Engine (GKE) with Dataplane V2, Workload Identity, and L4/L7 Load Balancers using Terraform on Google Cloud.">
 
   <!-- EmailJS SDK -->
   <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <script type="text/javascript">
     (function () {
-      // Initialize EmailJS - Please replace "YOUR_PUBLIC_KEY" with your actual key
       emailjs.init({
         publicKey: "87UqFbCUt16YBYUCn",
       });
@@ -62,23 +61,27 @@
 
       <section class="section">
         <div class="container" style="padding-top: 4rem;">
-          <h1 style="font-size: 3rem; margin-bottom: 1rem; color: var(--color-primary); line-height: 1.2;">Deploy Kubernetes Load Balancer Service with Terraform on GCP</h1>
-          <span style="color: var(--color-text-muted); display: block; margin-bottom: 2rem;">By Mesue Collins Asibong &bull; Cloud Engineering</span>
+          <div class="article-meta-bar">
+            <a href="/blog.html" class="back-link"><i class="fa-solid fa-arrow-left"></i> Back to Blog</a>
+            <span class="tag">GDG Cloud Workshop &bull; GCP / K8s / Terraform</span>
+          </div>
+          <h1 style="font-size: 3rem; margin-bottom: 1rem; color: var(--color-primary); line-height: 1.2;">Deploy Kubernetes Load Balancer &amp; Gateway Services with Terraform on GCP</h1>
+          <span style="color: var(--color-text-muted); display: block; margin-bottom: 2rem;">By Mesue Collins Asibong &bull; Cloud Engineering &amp; IaC &bull; 8 min read</span>
           
           <img src="/images/k8s_terraform_preview.png" alt="Kubernetes and Terraform Architecture" style="width: 100%; border-radius: 12px; margin-bottom: 2.5rem; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); object-fit: cover; border: 1px solid rgba(255, 255, 255, 0.1);" />
 
           <div class="blog-content" style="max-width: 800px; color: var(--color-text); font-size: 1.1rem; line-height: 1.8;">
-            <p>Managing cloud infrastructure manually is a recipe for inconsistency and human error. In this technical deep dive, we explore how to use <strong>Terraform</strong> (Infrastructure as Code) to provision a production-grade <strong>Google Kubernetes Engine (GKE)</strong> cluster and expose it to the internet using a <strong>Layer 4 Load Balancer</strong>.</p>
+            <p>Managing cloud infrastructure manually is a recipe for configuration drift and human error. In this updated technical deep dive—expanded from my hands-on workshop with <strong>Google Developer Groups (GDG)</strong>—we explore how to use <strong>Terraform</strong> to provision a production-hardened <strong>Google Kubernetes Engine (GKE)</strong> cluster with <strong>GKE Dataplane V2 (Cilium eBPF)</strong>, <strong>Workload Identity Federation</strong>, and container-native <strong>Google Cloud Load Balancing</strong>.</p>
 
-            <div style="margin: 2rem 0; padding: 1.5rem; background: rgba(0,0,0,0.2); border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);">
-              <h4 style="margin-bottom: 1rem; color: var(--color-accent); text-align: center;">Terraform Infrastructure Workflow</h4>
+            <div class="diagram-box" style="margin: 2rem 0; padding: 1.5rem; background: rgba(0,0,0,0.2); border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);">
+              <h4 style="margin-bottom: 1rem; color: var(--color-accent); text-align: center;">Terraform GKE &amp; Container-Native Load Balancing Workflow</h4>
               <div class="mermaid" style="text-align: center;">
                 graph LR
-                  TF[Terraform Config] -->|Plan/Apply| GCPAPI[GCP Compute API]
-                  GCPAPI -->|Provision| GKE[GKE Cluster]
-                  GKE -->|Deploy| Service[K8s Service Type: LB]
-                  Service -->|Auto-Create| GCLB[Google Cloud Load Balancer]
-                  GCLB -->|Routes| Pods[Application Pods]
+                  TF["Terraform 1.10 Config"] -->|Plan and Apply| GCPAPI["GCP Compute and Container API"]
+                  GCPAPI -->|Provision| GKE["GKE Cluster + Dataplane V2"]
+                  GKE -->|RBS Annotation| Service["K8s LoadBalancer or Gateway API"]
+                  Service -->|Auto-Create NEG| GCLB["Google Cloud Passthrough or App LB"]
+                  GCLB -->|Direct Pod IP Routing| Pods["Application Pods"]
                   
                   classDef default fill:#1e293b,stroke:#334155,color:#fff
                   classDef highlight fill:#4285F4,stroke:#fff,color:#fff
@@ -86,34 +89,75 @@
               </div>
             </div>
 
-            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 1: Defining the Provider and GKE Cluster</h3>
-            <p>The core of our IaC approach is the <code>google_container_cluster</code> resource. We specify our project, region, and initial node count. By using Terraform, we ensure that the cluster can be destroyed and recreated exactly the same way in any GCP project.</p>
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 1: Provisioning a Hardened GKE Cluster with Separate Node Pools</h3>
+            <p>In production GCP environments, using the default node pool is an anti-pattern because changes to the cluster resource can trigger disruptive node recreation. Instead, we set <code>remove_default_node_pool = true</code>, enable <strong>GKE Dataplane V2</strong> (<code>ADVANCED_DATAPATH</code>) for eBPF-based networking and built-in NetworkPolicy enforcement, and enable <strong>Workload Identity</strong>:</p>
             <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>resource "google_container_cluster" "primary" {
-  name     = "my-gke-cluster"
-  location = "us-central1"
-  initial_node_count = 3
-  
+  name                     = "prod-gke-cluster"
+  location                 = "us-central1"
+  remove_default_node_pool = true
+  initial_node_count       = 1
+  deletion_protection      = false # Set true in production
+
+  # Enable Cilium eBPF Dataplane V2
+  datapath_provider = "ADVANCED_DATAPATH"
+
+  # Enable Workload Identity for keyless Pod-to-GCP IAM authentication
+  workload_identity_config {
+    workload_pool = "${var.project_id}.svc.id.goog"
+  }
+
+  # Enable GKE Gateway API Controller
+  gateway_api_config {
+    channel = "CHANNEL_STANDARD"
+  }
+
+  release_channel {
+    channel = "REGULAR"
+  }
+}
+
+resource "google_container_node_pool" "primary_nodes" {
+  name       = "general-workload-pool"
+  location   = "us-central1"
+  cluster    = google_container_cluster.primary.name
+  node_count = 2
+
+  autoscaling {
+    min_node_count = 2
+    max_node_count = 6
+  }
+
   node_config {
-    machine_type = "e2-medium"
-    oauth_scopes = [
-      "https://www.googleapis.com/auth/cloud-platform"
-    ]
+    machine_type = "e2-standard-4"
+    disk_type    = "pd-balanced"
+    disk_size_gb = 50
+    oauth_scopes = ["https://www.googleapis.com/auth/cloud-platform"]
+    workload_metadata_config {
+      mode = "GKE_METADATA"
+    }
   }
 }</code></pre>
 
-            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 2: Authenticating with the K8s Provider</h3>
-            <p>Once the cluster is up, Terraform needs to "talk" to the Kubernetes API to manage services. We use the <code>kubernetes</code> provider and pass it the credentials generated by the GKE resource.</p>
-            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>provider "kubernetes" {
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 2: Authenticating the Kubernetes Provider Dynamically</h3>
+            <p>Once the control plane is provisioned, Terraform authenticates to the Kubernetes API using short-lived OAuth2 access tokens fetched from <code>google_client_config</code>:</p>
+            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>data "google_client_config" "default" {}
+
+provider "kubernetes" {
   host                   = "https://${google_container_cluster.primary.endpoint}"
   token                  = data.google_client_config.default.access_token
-  cluster_ca_certificate = base64decode(google_container_cluster.primary.master_auth[0].cluster_ca_certificate)
+  cluster_ca_certificate = base64decode(
+    google_container_cluster.primary.master_auth[0].cluster_ca_certificate
+  )
 }</code></pre>
 
-            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 3: Provisioning the Load Balancer Service</h3>
-            <p>The magic of GKE is the seamless integration with Google's physical network. By defining a <code>kubernetes_service</code> with <code>type = "LoadBalancer"</code>, GKE automatically requests the GCP API to provision a public static IP and a Cloud Load Balancer that routes traffic to our pods.</p>
-            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>resource "kubernetes_service" "nginx_lb" {
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 3: Deploying a Regional BackendService L4 Load Balancer</h3>
+            <p>Modern GKE LoadBalancer Services use <strong>Regional Backend Services (RBS)</strong> via the annotation <code>cloud.google.com/l4-rbs = "enabled"</code> and <code>external_traffic_policy = "Local"</code>. Instead of legacy target pools that double-hop traffic across nodes via `kube-proxy`, RBS uses Network Endpoint Groups (NEGs) to preserve client source IPs and route health-checked traffic directly to nodes running active pods:</p>
+            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>resource "kubernetes_service_v1" "nginx_lb" {
   metadata {
-    name = "nginx-loadbalancer"
+    name = "nginx-rbs-loadbalancer"
+    annotations = {
+      "cloud.google.com/l4-rbs" = "enabled"
+    }
   }
   spec {
     selector = {
@@ -121,17 +165,24 @@
     }
     port {
       port        = 80
-      target_port = 80
+      target_port = 8080
+      protocol    = "TCP"
     }
-    type = "LoadBalancer"
+    type                    = "LoadBalancer"
+    external_traffic_policy = "Local"
   }
+}
+
+output "load_balancer_ip" {
+  description = "Public Anycast/Regional IP provisioned by GCLB"
+  value       = kubernetes_service_v1.nginx_lb.status[0].load_balancer[0].ingress[0].ip
 }</code></pre>
 
             <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 4: Verification and Clean-Up</h3>
-            <p>Run <code>terraform apply</code> and wait for the external IP to be provisioned. You can verify the status via <code>kubectl get svc</code>. When finished, a single <code>terraform destroy</code> removes all provisioned resources, ensuring you only pay for what you use.</p>
+            <p>Run <code>terraform init &amp;&amp; terraform apply</code> and wait for the Regional Passthrough Network Load Balancer IP to be assigned. You can inspect the underlying NEG health checks via <code>kubectl describe svc nginx-rbs-loadbalancer</code>. When finished with a workshop environment, <code>terraform destroy</code> cleanly deprovisions the forwarding rules, backend services, node pools, and control plane.</p>
 
             <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Summary</h3>
-            <p>Combining Terraform with GKE provides a robust foundation for any cloud-native application. It allows for reproducible environments, version-controlled infrastructure, and automated scaling that handles traffic spikes gracefully while maintaining high availability.</p>
+            <p>Combining Terraform with GKE Dataplane V2 and Regional Backend Service Load Balancers provides a deterministic, high-throughput foundation for cloud-native workloads on Google Cloud. You gain reproducible environments, container-native routing without double-hop latency, and seamless scaling under peak traffic.</p>
             
             <!-- Mermaid JS -->
             <script type="module">

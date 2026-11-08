@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/cloud-favicon.svg" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800;900&display=swap"
+    rel="stylesheet">
+
+  <!-- Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A=="
+    crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+  <title>Getting Started with Google Kubernetes Engine (GKE): Clusters, Deployments & Autoscaling | Collins Mesue</title>
+  <meta name="description"
+    content="Beginner-to-production guide to Google Kubernetes Engine (GKE) covering Autopilot vs Standard clusters, Deployment manifests, Services, and Horizontal Pod Autoscaling.">
+
+  <!-- EmailJS SDK -->
+  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <script type="text/javascript">
+    (function () {
+      emailjs.init({
+        publicKey: "87UqFbCUt16YBYUCn",
+      });
+    })();
+  </script>
+</head>
+
+<body>
+  <div id="app">
+    <!-- Navigation -->
+    <nav class="glass" id="navbar">
+      <div class="container nav-content">
+        <a href="/" class="logo">Collins Mesue<span class="dot">.</span></a>
+        <ul class="nav-links">
+          <li><a href="/about.html">About</a></li>
+          <li><a href="/projects.html">Projects</a></li>
+          <li><a href="/skills.html">Skills</a></li>
+          <li><a href="/speaking.html">Speaking</a></li>
+          <li><a href="/blog.html">Blog</a></li>
+          <li><a href="/contact.html" class="btn-primary">Contact</a></li>
+          <li>
+            <button id="theme-toggle" aria-label="Toggle Dark Mode" class="theme-btn">
+              <i class="fa-solid fa-moon"></i>
+            </button>
+          </li>
+        </ul>
+        <div class="mobile-toggle" aria-label="Toggle navigation">
+          <i class="fa-solid fa-bars"></i>
+        </div>
+      </div>
+    </nav>
+    <main>
+
+      <section class="section">
+        <div class="container" style="padding-top: 4rem;">
+          <div class="article-meta-bar">
+            <a href="/blog.html" class="back-link"><i class="fa-solid fa-arrow-left"></i> Back to Blog</a>
+            <span class="tag">GDG Cloud Workshop &bull; GKE / Kubernetes</span>
+          </div>
+          <h1 style="font-size: 3rem; margin-bottom: 1rem; color: var(--color-primary); line-height: 1.2;">Getting Started with Google Kubernetes Engine (GKE): Clusters, Deployments &amp; Autoscaling</h1>
+          <span style="color: var(--color-text-muted); display: block; margin-bottom: 2rem;">By Mesue Collins Asibong &bull; Cloud &amp; Kubernetes &bull; 7 min read</span>
+
+          <img src="/images/gke_fundamentals_preview.png" alt="Getting Started with Google Kubernetes Engine GKE" style="width: 100%; border-radius: 12px; margin-bottom: 2.5rem; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); object-fit: cover; border: 1px solid rgba(255, 255, 255, 0.1);" />
+
+          <div class="blog-content" style="max-width: 800px; color: var(--color-text); font-size: 1.1rem; line-height: 1.8;">
+            <p><strong>Google Kubernetes Engine (GKE)</strong> provides a fully managed environment for deploying, managing, and scaling containerized applications on Google Cloud. By offloading control-plane management (the Kubernetes API server, <code>etcd</code>, and scheduler) to Google SREs, engineering teams can focus entirely on shipping resilient microservices.</p>
+
+            <p>Based on my introductory Kubernetes session with <strong>Google Developer Groups (GDG Cloud)</strong>, this guide walks through choosing between GKE Autopilot and Standard modes, provisioning your first cluster, deploying a containerized web application, and configuring automatic scaling with a <strong>HorizontalPodAutoscaler (HPA)</strong>.</p>
+
+            <div class="diagram-box" style="margin: 2rem 0; padding: 1.5rem; background: rgba(0,0,0,0.2); border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);">
+              <h4 style="margin-bottom: 1rem; color: var(--color-accent); text-align: center;">Core GKE Workload &amp; Service Architecture</h4>
+              <div class="mermaid" style="text-align: center;">
+                flowchart LR
+                  classDef gcp fill:#4285F4,stroke:#fff,stroke-width:2px,color:#fff
+                  classDef k8s fill:#326ce5,stroke:#fff,stroke-width:2px,color:#fff
+                  classDef pod fill:#34a853,stroke:#fff,stroke-width:2px,color:#fff
+
+                  Users(["Internet Traffic"]) --> GCLB["Cloud Load Balancer"]:::gcp
+                  
+                  subgraph GKECluster ["GKE Cluster"]
+                    GCLB --> Svc["Service Type LoadBalancer"]:::k8s
+                    Deploy["Deployment Controller"]:::k8s -->|Manages ReplicaSet| P1["Pod Replica 1"]:::pod
+                    Deploy -->|Manages ReplicaSet| P2["Pod Replica 2"]:::pod
+                    Deploy -->|Manages ReplicaSet| P3["Pod Replica 3"]:::pod
+                    Svc --> P1 & P2 & P3
+                    HPA["Horizontal Pod Autoscaler"]:::k8s -.->|Scales 3 to 10 Pods| Deploy
+                  end
+              </div>
+            </div>
+
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 1: GKE Autopilot vs. Standard Mode</h3>
+            <p>When creating a GKE cluster, Google Cloud offers two modes of operation:</p>
+            <ul style="margin-bottom: 1.5rem; padding-left: 1.5rem; color: var(--color-text-muted);">
+              <li><strong>GKE Autopilot (Recommended for most workloads):</strong> Google provisions and manages the underlying worker nodes automatically, pre-configured with security best practices (Workload Identity, Shielded Nodes, and Seccomp profiles). You pay only for the CPU, memory, and ephemeral storage requested by your running Pods.</li>
+              <li><strong>GKE Standard:</strong> Gives you direct control over node pools, machine types, and host-level kernel configurations, ideal when you need specialized node customization.</li>
+            </ul>
+
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 2: Provisioning a GKE Autopilot Cluster</h3>
+            <p>We start by enabling the Kubernetes Engine API, creating a regional GKE Autopilot cluster using <code>gcloud container clusters create-auto</code>, and fetching cluster credentials so <code>kubectl</code> can communicate with the control plane:</p>
+            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>export PROJECT_ID=$(gcloud config get-value project)
+export CLUSTER_NAME="gke-starter-cluster"
+export REGION="us-central1"
+
+# Enable the Google Kubernetes Engine API
+gcloud services enable container.googleapis.com
+
+# Create a regional GKE Autopilot cluster
+gcloud container clusters create-auto $CLUSTER_NAME \
+    --region=$REGION \
+    --project=$PROJECT_ID \
+    --release-channel=regular
+
+# Configure kubectl authentication via gke-gcloud-auth-plugin
+gcloud container clusters get-credentials $CLUSTER_NAME --region=$REGION</code></pre>
+
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 3: Deploying a Containerized Application &amp; Service</h3>
+            <p>In Kubernetes, we rarely create bare Pods directly. Instead, we declare a <strong>Deployment</strong> (which maintains the desired number of Pod replicas and handles rolling updates) and a <strong>Service</strong> (which provides a stable IP address and load balances traffic across healthy Pods).</p>
+            <p>Notice that we explicitly define <code>resources.requests</code> and <code>resources.limits</code>—this allows GKE Autopilot to right-size the compute capacity for each Pod:</p>
+            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code># app-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hello-cloud-web
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: hello-cloud
+  template:
+    metadata:
+      labels:
+        app: hello-cloud
+    spec:
+      containers:
+      - name: web-server
+        image: us-docker.pkg.dev/google-samples/containers/gke/hello-app:2.0
+        ports:
+        - containerPort: 8080
+        resources:
+          requests:
+            cpu: "250m"
+            memory: "512Mi"
+          limits:
+            cpu: "500m"
+            memory: "512Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hello-cloud-service
+spec:
+  type: LoadBalancer
+  selector:
+    app: hello-cloud
+  ports:
+  - protocol: TCP
+    port: 80
+    targetPort: 8080</code></pre>
+            <p>Apply the manifest and verify that the pods and external LoadBalancer IP are ready:</p>
+            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>kubectl apply -f app-deployment.yaml
+kubectl get pods -l app=hello-cloud
+kubectl get service hello-cloud-service --watch</code></pre>
+
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 4: Configuring Horizontal Pod Autoscaling (HPA)</h3>
+            <p>To handle sudden traffic spikes automatically, we configure a <strong>HorizontalPodAutoscaler</strong>. When average CPU utilization across our Pods exceeds 70%, GKE automatically scales the Deployment up to 10 replicas, and scales back down when traffic subsides:</p>
+            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>kubectl autoscale deployment hello-cloud-web \
+    --cpu-percent=70 \
+    --min=3 \
+    --max=10
+
+# Inspect the HorizontalPodAutoscaler status
+kubectl get hpa hello-cloud-web</code></pre>
+
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Summary</h3>
+            <p>With GKE Autopilot, declarative `Deployment` and `Service` manifests, and Horizontal Pod Autoscaling, you can take any containerized application from a single image in Artifact Registry to a self-healing, auto-scaling service backed by Google Cloud Load Balancing in minutes.</p>
+
+            <!-- Mermaid JS -->
+            <script type="module">
+              import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+              mermaid.initialize({ startOnLoad: true, theme: 'dark' });
+            </script>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer>
+      <div class="container footer-content">
+        <div class="footer-social-links">
+          <a href="https://github.com/mesuecollins" target="_blank" rel="noopener noreferrer" class="social-icon" aria-label="GitHub" title="GitHub (@mesuecollins)"><i class="fa-brands fa-github"></i></a>
+          <a href="https://x.com/mesuecollins" target="_blank" rel="noopener noreferrer" class="social-icon" aria-label="X (Twitter)" title="X / Twitter (@mesuecollins)"><i class="fa-brands fa-x-twitter"></i></a>
+          <a href="https://www.linkedin.com/in/collins-m-b45837103/" target="_blank" rel="noopener noreferrer" class="social-icon" aria-label="LinkedIn" title="LinkedIn"><i class="fa-brands fa-linkedin-in"></i></a>
+          <a href="mailto:collinsmesue@macz.tech" class="social-icon" aria-label="Email" title="Email (collinsmesue@macz.tech)"><i class="fa-solid fa-envelope"></i></a>
+        </div>
+        <p>&copy; 2026 Collins Mesue.</p>
+      </div>
+    </footer>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+
+</html>

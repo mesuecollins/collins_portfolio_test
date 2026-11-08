@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/cloud-favicon.svg" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800;900&display=swap"
+    rel="stylesheet">
+
+  <!-- Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A=="
+    crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+  <title>Mastering Type-Safe Navigation & Cloud-Synced State in Jetpack Compose | Collins Mesue</title>
+  <meta name="description"
+    content="Deep dive into compile-time type-safe navigation graphs in Jetpack Compose & Compose Multiplatform, verified Cloud App Links, and reactive state synchronization.">
+
+  <!-- EmailJS SDK -->
+  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <script type="text/javascript">
+    (function () {
+      emailjs.init({
+        publicKey: "87UqFbCUt16YBYUCn",
+      });
+    })();
+  </script>
+</head>
+
+<body>
+  <div id="app">
+    <!-- Navigation -->
+    <nav class="glass" id="navbar">
+      <div class="container nav-content">
+        <a href="/" class="logo">Collins Mesue<span class="dot">.</span></a>
+        <ul class="nav-links">
+          <li><a href="/about.html">About</a></li>
+          <li><a href="/projects.html">Projects</a></li>
+          <li><a href="/skills.html">Skills</a></li>
+          <li><a href="/speaking.html">Speaking</a></li>
+          <li><a href="/blog.html">Blog</a></li>
+          <li><a href="/contact.html" class="btn-primary">Contact</a></li>
+          <li>
+            <button id="theme-toggle" aria-label="Toggle Dark Mode" class="theme-btn">
+              <i class="fa-solid fa-moon"></i>
+            </button>
+          </li>
+        </ul>
+        <div class="mobile-toggle" aria-label="Toggle navigation">
+          <i class="fa-solid fa-bars"></i>
+        </div>
+      </div>
+    </nav>
+    <main>
+
+      <section class="section">
+        <div class="container" style="padding-top: 4rem;">
+          <div class="article-meta-bar">
+            <a href="/blog.html" class="back-link"><i class="fa-solid fa-arrow-left"></i> Back to Blog</a>
+            <span class="tag">DevFest Kampala &bull; Compose / Cloud Sync</span>
+          </div>
+          <h1 style="font-size: 3rem; margin-bottom: 1rem; color: var(--color-primary); line-height: 1.2;">Mastering Type-Safe Navigation &amp; Cloud-Synced State in Jetpack Compose</h1>
+          <span style="color: var(--color-text-muted); display: block; margin-bottom: 2rem;">By Mesue Collins Asibong &bull; Mobile &amp; Cloud Architecture &bull; 8 min read</span>
+
+          <img src="/images/compose_navigation_preview.png" alt="Mastering Type-Safe Navigation with Jetpack Compose" style="width: 100%; border-radius: 12px; margin-bottom: 2.5rem; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); object-fit: cover; border: 1px solid rgba(255, 255, 255, 0.1);" />
+
+          <div class="blog-content" style="max-width: 800px; color: var(--color-text); font-size: 1.1rem; line-height: 1.8;">
+            <p>As Android and Kotlin Multiplatform (KMP) applications scale from a handful of screens to complex, multi-module enterprise workflows, navigation architecture becomes the backbone of app stability. In earlier iterations of Jetpack Compose Navigation, developers had to rely on untyped string routes (`"repair_detail/{ticketId}?branch={branchId}"`), leading to runtime crashes when arguments were missing or improperly URL-encoded.</p>
+
+            <p>Distilled from my hands-on workshop at <strong>DevFest Kampala</strong> and <strong>GDG Cloud Mbarara</strong>, this guide demonstrates how to implement <strong>compile-time Type-Safe Navigation</strong> using Kotlin Serialization, architect nested multi-module navigation graphs, and pair lightweight route IDs with reactive <strong>Cloud Firestore &amp; Cloud Run</strong> state streams.</p>
+
+            <div class="diagram-box" style="margin: 2rem 0; padding: 1.5rem; background: rgba(0,0,0,0.2); border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);">
+              <h4 style="margin-bottom: 1rem; color: var(--color-accent); text-align: center;">Type-Safe Navigation &amp; Cloud Single-Source-of-Truth Architecture</h4>
+              <div class="mermaid" style="text-align: center;">
+                flowchart LR
+                  classDef nav fill:#7c3aed,stroke:#fff,stroke-width:2px,color:#fff
+                  classDef vm fill:#3b82f6,stroke:#fff,stroke-width:2px,color:#fff
+                  classDef gcp fill:#f59e0b,stroke:#000,stroke-width:2px,color:#000
+
+                  DeepLink(["Cloud App Link or Push Event"]) -->|navDeepLink Route| NavHost["Type-Safe NavHost"]:::nav
+                  NavHost -->|toRoute TicketDetail| SavedState["SavedStateHandle"]:::vm
+                  SavedState -->|ticketId Only| Repo["Offline-First Repository"]:::vm
+                  Repo -->|Real-time Snapshot Flow| Firestore[("Cloud Firestore and Cloud Run")]:::gcp
+                  Repo -->|StateFlow UiState| Screen["Composable Destination"]:::nav
+              </div>
+            </div>
+
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 1: Replacing String Routes with `@Serializable` Destinations</h3>
+            <p>With modern Jetpack Navigation (`androidx.navigation:navigation-compose:2.8+`) and Kotlinx Serialization, every destination and nested navigation graph is defined as a strongly typed `@Serializable` object or data class. The compiler verifies all required parameters before your APK ever builds:</p>
+            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>import kotlinx.serialization.Serializable
+
+// Top-level Nested Graph Route
+@Serializable
+data object DiagnosticsGraph
+
+// Parameterless Destination
+@Serializable
+data object DashboardList
+
+// Strongly-Typed Destination with Cloud Resource Identifiers &amp; Deep-Link Support
+@Serializable
+data class TicketDetail(
+    val ticketId: String,
+    val clusterRegion: String = "us-central1",
+    val openLiveLogs: Boolean = false
+)</code></pre>
+
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 2: Building Nested Graphs &amp; Verified Cloud Deep Links</h3>
+            <p>When a Cloud Monitoring alert or Firebase Cloud Messaging (FCM) notification arrives on an engineer's phone, clicking it should jump directly to the exact diagnostic screen with the back stack intact. By hosting <code>/.well-known/assetlinks.json</code> on Firebase Hosting or Cloud Run and binding <code>navDeepLink&lt;TicketDetail&gt;</code>, Navigation automatically maps URL path and query parameters into our `@Serializable` class:</p>
+            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>@Composable
+fun TekTrakNavHost(
+    navController: NavHostController = rememberNavController()
+) {
+    NavHost(
+        navController = navController,
+        startDestination = DiagnosticsGraph
+    ) {
+        navigation&lt;DiagnosticsGraph&gt;(startDestination = DashboardList) {
+            composable&lt;DashboardList&gt; {
+                DashboardScreen(
+                    onTicketClick = { id -&gt;
+                        // 100% Compile-time type-safe navigation call!
+                        navController.navigate(TicketDetail(ticketId = id, openLiveLogs = true))
+                    }
+                )
+            }
+
+            composable&lt;TicketDetail&gt;(
+                deepLinks = listOf(
+                    navDeepLink&lt;TicketDetail&gt;(
+                        basePath = "https://tektrak.macz.tech/tickets"
+                    )
+                )
+            ) {
+                val viewModel: TicketDetailViewModel = hiltViewModel()
+                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                TicketDetailScreen(
+                    state = uiState,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+        }
+    }
+}</code></pre>
+
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 3: Extracting Routes in `SavedStateHandle` &amp; Cloud State Sync</h3>
+            <p>A golden rule of modern Android and KMP architecture is <strong>never pass complex domain objects in navigation arguments</strong>. Passing large serialized payloads risks `TransactionTooLargeException` on Android process death and displays stale data. Instead, pass only the immutable `ticketId` and use `savedStateHandle.toRoute&lt;TicketDetail&gt;()` inside the `ViewModel` to subscribe to a reactive Cloud Firestore / Cloud Run repository stream:</p>
+            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>@HiltViewModel
+class TicketDetailViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
+    private val ticketRepository: CloudTicketRepository
+) : ViewModel() {
+
+    // Extract the typed route directly from SavedStateHandle
+    private val route: TicketDetail = savedStateHandle.toRoute&lt;TicketDetail&gt;()
+
+    val uiState: StateFlow&lt;TicketUiState&gt; = ticketRepository
+        .observeTicketStream(ticketId = route.ticketId, region = route.clusterRegion)
+        .map { ticket -&gt; TicketUiState.Success(ticket, showLogs = route.openLiveLogs) }
+        .catch { e -&gt; emit(TicketUiState.Error(e.localizedMessage ?: "Cloud sync error")) }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = TicketUiState.Loading
+        )
+}</code></pre>
+
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Summary</h3>
+            <p>By combining Kotlin Serialization's type-safe navigation graphs with Cloud App Links and reactive single-source-of-truth data streams, your navigation layer becomes resilient to process recreation, deep-link edge cases, and refactoring regressions.</p>
+
+            <!-- Mermaid JS -->
+            <script type="module">
+              import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+              mermaid.initialize({ startOnLoad: true, theme: 'dark' });
+            </script>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer>
+      <div class="container footer-content">
+        <div class="footer-social-links">
+          <a href="https://github.com/mesuecollins" target="_blank" rel="noopener noreferrer" class="social-icon" aria-label="GitHub" title="GitHub (@mesuecollins)"><i class="fa-brands fa-github"></i></a>
+          <a href="https://x.com/mesuecollins" target="_blank" rel="noopener noreferrer" class="social-icon" aria-label="X (Twitter)" title="X / Twitter (@mesuecollins)"><i class="fa-brands fa-x-twitter"></i></a>
+          <a href="https://www.linkedin.com/in/collins-m-b45837103/" target="_blank" rel="noopener noreferrer" class="social-icon" aria-label="LinkedIn" title="LinkedIn"><i class="fa-brands fa-linkedin-in"></i></a>
+          <a href="mailto:collinsmesue@macz.tech" class="social-icon" aria-label="Email" title="Email (collinsmesue@macz.tech)"><i class="fa-solid fa-envelope"></i></a>
+        </div>
+        <p>&copy; 2026 Collins Mesue.</p>
+      </div>
+    </footer>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+
+</html>

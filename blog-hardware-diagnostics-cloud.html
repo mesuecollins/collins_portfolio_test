@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/cloud-favicon.svg" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800;900&display=swap"
+    rel="stylesheet">
+
+  <!-- Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A=="
+    crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+  <title>Automating Hardware Diagnostics: Resurrecting Motherboards with Python & Raspberry Pi | Collins Mesue</title>
+  <meta name="description"
+    content="Deep dive into py_programmer.py: a standalone pure-Python SPI BIOS flasher and programmer toolkit for Raspberry Pi using low-level JEDEC opcodes over /dev/spidev0.0.">
+
+  <!-- EmailJS SDK -->
+  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <script type="text/javascript">
+    (function () {
+      emailjs.init({
+        publicKey: "87UqFbCUt16YBYUCn",
+      });
+    })();
+  </script>
+</head>
+
+<body>
+  <div id="app">
+    <!-- Navigation -->
+    <nav class="glass" id="navbar">
+      <div class="container nav-content">
+        <a href="/" class="logo">Collins Mesue<span class="dot">.</span></a>
+        <ul class="nav-links">
+          <li><a href="/about.html">About</a></li>
+          <li><a href="/projects.html">Projects</a></li>
+          <li><a href="/skills.html">Skills</a></li>
+          <li><a href="/speaking.html">Speaking</a></li>
+          <li><a href="/blog.html">Blog</a></li>
+          <li><a href="/contact.html" class="btn-primary">Contact</a></li>
+          <li>
+            <button id="theme-toggle" aria-label="Toggle Dark Mode" class="theme-btn">
+              <i class="fa-solid fa-moon"></i>
+            </button>
+          </li>
+        </ul>
+        <div class="mobile-toggle" aria-label="Toggle navigation">
+          <i class="fa-solid fa-bars"></i>
+        </div>
+      </div>
+    </nav>
+    <main>
+
+      <section class="section">
+        <div class="container" style="padding-top: 4rem;">
+          <div class="article-meta-bar">
+            <a href="/blog.html" class="back-link"><i class="fa-solid fa-arrow-left"></i> Back to Blog</a>
+            <span class="tag">PyCon Africa 2026 &bull; Python / Hardware SPI</span>
+          </div>
+          <h1 style="font-size: 3rem; margin-bottom: 1rem; color: var(--color-primary); line-height: 1.2;">Automating Hardware Diagnostics: Resurrecting Motherboards with Python and a Raspberry Pi</h1>
+          <span style="color: var(--color-text-muted); display: block; margin-bottom: 1.5rem;">By Mesue Collins Asibong &bull; Embedded Systems &amp; Python Engineering &bull; 9 min read</span>
+
+          <div style="margin-bottom: 2rem;">
+            <a href="https://github.com/mesuecollins/py_programmer.py" target="_blank" rel="noopener noreferrer" class="btn-secondary" style="font-size: 0.9rem; padding: 0.55rem 1.25rem;">
+              <i class="fa-brands fa-github"></i> View Open-Source Repository (`py_programmer.py`)
+            </a>
+          </div>
+
+          <img src="/images/hardware_diagnostics_cloud_preview.png" alt="Automating Hardware Diagnostics: Resurrecting Motherboards with Python and a Raspberry Pi" style="width: 100%; border-radius: 12px; margin-bottom: 2.5rem; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); object-fit: cover; border: 1px solid rgba(255, 255, 255, 0.1);" />
+
+          <div class="blog-content" style="max-width: 800px; color: var(--color-text); font-size: 1.1rem; line-height: 1.8;">
+            <p>When a laptop or desktop motherboard has stable power rails (3.3V and 5V always-on rails present) yet refuses to complete Power-On Self-Test (POST), a corrupted SPI NOR flash BIOS/UEFI image is one of the most frequent culprits. Traditionally, flashing a bricked BIOS chip requires either desoldering the SOIC-8 chip for a dedicated hardware programmer or compiling heavy C toolchains like <code>flashrom</code>.</p>
+
+            <p>Based on my talk at <strong>PyCon Africa 2026</strong>, this article walks through the architecture of <a href="https://github.com/mesuecollins/py_programmer.py" target="_blank" rel="noopener noreferrer" style="color: var(--color-primary); font-weight: 600;"><code>py_programmer.py</code></a>—a lightweight, standalone Text User Interface (TUI) BIOS programmer written in <strong>pure Python</strong>. Using only <code>spidev</code> and Python's built-in <code>curses</code> library, it communicates directly with the Raspberry Pi's hardware SPI registers via <code>/dev/spidev0.0</code> using raw JEDEC opcodes, running effortlessly even on legacy boards like the Raspberry Pi 1.</p>
+
+            <div class="diagram-box" style="margin: 2rem 0; padding: 1.5rem; background: rgba(0,0,0,0.2); border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);">
+              <h4 style="margin-bottom: 1rem; color: var(--color-accent); text-align: center;">Pure-Python SPI BIOS Flasher Architecture (`py_programmer.py`)</h4>
+              <div class="mermaid" style="text-align: center;">
+                flowchart LR
+                  classDef tui fill:#3b82f6,stroke:#fff,stroke-width:2px,color:#fff
+                  classDef spi fill:#f59e0b,stroke:#000,stroke-width:2px,color:#000
+                  classDef hw fill:#10b981,stroke:#fff,stroke-width:2px,color:#fff
+                  classDef web fill:#8b5cf6,stroke:#fff,stroke-width:2px,color:#fff
+
+                  Remote(["GitHub or Google Drive ROM"]):::web -->|urllib Direct Stream| TUI["Curses TUI Controller"]:::tui
+                  TUI -->|JEDEC Opcodes 0x9F 0x20 0x02| SPIDev["spidev0.0 Kernel Driver"]:::spi
+                  SPIDev -->|GPIO SPI0 Bus + 3.3V Pull-Ups| Chip["SOIC-8 BIOS Flash Chip"]:::hw
+                  Chip -->|Read-Back Verification 0x03| TUI
+              </div>
+            </div>
+
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 1: Hardware Pin Mapping &amp; Macronix/Winbond Signal Stabilization</h3>
+            <p>To interface with the motherboard's SOIC-8 SPI flash chip using a test clip or breakout socket, we wire the chip directly to the Raspberry Pi's hardware SPI0 header. A critical hardware nuance we discovered on the repair bench—especially with <strong>Macronix (`0xC2`)</strong> and <strong>Winbond (`0xEF`)</strong> chips—is that <strong>Pin 3 (`/WP` Write Protect)</strong> and <strong>Pin 7 (`/HOLD` Reset)</strong> must not be left floating; they must be pulled high by bridging them directly to the <strong>3.3V VCC rail</strong> to prevent mid-transfer bus lockups:</p>
+            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>SOIC-8 Chip Pin   Function                  Raspberry Pi Physical GPIO Pin
+--------------------------------------------------------------------------
+Pin 1 (/CS)       Chip Select               Pin 24 (SPI0_CE0_N)
+Pin 2 (MISO)      Master In Slave Out       Pin 21 (SPI0_MISO)
+Pin 3 (/WP)       Write Protect             Bridge to Pin 8 (3.3V VCC)
+Pin 4 (GND)       Ground                    Pin 25 (GND)
+Pin 5 (MOSI)      Master Out Slave In       Pin 19 (SPI0_MOSI)
+Pin 6 (SCLK)      Serial Clock              Pin 23 (SPI0_SCLK)
+Pin 7 (/HOLD)     Hold / Reset              Bridge to Pin 8 (3.3V VCC)
+Pin 8 (VCC)       3.3V Power Supply         Pin 17 (3.3V Power)</code></pre>
+
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 2: Dynamic JEDEC Silicon Profiling (`0x9F`)</h3>
+            <p>Instead of maintaining a massive static lookup table of flash chip part numbers, <code>SPIFlashProgrammer</code> sends the raw JEDEC Read ID opcode (<code>0x9F</code>) over SPI Mode 0. The chip responds with 3 bytes: Manufacturer ID (<code>0xC2</code> for Macronix, <code>0xEF</code> for Winbond) and a 2-byte Device ID where the capacity byte (<code>dev_id2</code>) encodes the exact silicon size as a power of two (<code>1 &lt;&lt; dev_id2</code>):</p>
+            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code># Low-Level SPI Flash JEDEC Opcodes
+CMD_READ_ID      = 0x9F
+CMD_READ_DATA    = 0x03
+CMD_WRITE_ENABLE = 0x06
+CMD_SECTOR_ERASE = 0x20
+CMD_PAGE_PROGRAM = 0x02
+CMD_READ_STATUS  = 0x05
+
+class SPIFlashProgrammer:
+    def __init__(self, bus=0, device=0, speed=512000):
+        self.spi = spidev.SpiDev()
+        self.spi.open(bus, device)
+        self.spi.max_speed_hz = speed
+        self.spi.mode = 0b00  # SPI Mode 0
+        self.chip_name = "Unknown / Disconnected"
+        self.chip_size_bytes = 0
+
+    def read_jedec_id(self):
+        """Reads Manufacturer ID and Device ID (Command 0x9F)"""
+        response = self.spi.xfer2([CMD_READ_ID, 0x00, 0x00, 0x00])
+        man_id, dev_id1, dev_id2 = response[1], response[2], response[3]
+
+        if man_id in (0x00, 0xFF):
+            self.chip_name = "Unknown / Disconnected"
+            self.chip_size_bytes = 0
+            return False
+
+        man_str = "Macronix" if man_id == 0xC2 else ("Winbond" if man_id == 0xEF else f"Unknown (0x{man_id:02X})")
+
+        if 0x10 &lt;= dev_id2 &lt;= 0x25:
+            # Translate capacity code into exact byte count (e.g. 0x17 -&gt; 8 MB, 0x18 -&gt; 16 MB)
+            self.chip_size_bytes = 1 &lt;&lt; dev_id2
+            size_mb = self.chip_size_bytes / (1024 * 1024)
+            self.chip_name = f"{man_str} ID:0x{dev_id1:02X}{dev_id2:02X} ({size_mb:.1f} MB)"
+            return True
+        return False</code></pre>
+
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 3: Sector Erase, Page Programming &amp; WIP Status Polling</h3>
+            <p>SPI NOR flash memory cannot overwrite bits from <code>0</code> back to <code>1</code> directly—cells must first be erased to <code>0xFF</code> in 4KB sectors (<code>CMD_SECTOR_ERASE = 0x20</code>) and then programmed in 256-byte pages (<code>CMD_PAGE_PROGRAM = 0x02</code>). Before every erase or write operation, we issue Write Enable (<code>0x06</code>) and poll the Status Register (<code>0x05</code>) until Bit 0 (Write-In-Progress / <code>WIP</code>) clears:</p>
+            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>    def wait_while_busy(self):
+        """Polls status register until WIP (Write In Progress) bit 0 is cleared"""
+        while True:
+            status = self.spi.xfer2([CMD_READ_STATUS, 0x00])[1]
+            if not (status &amp; 0x01):
+                break
+            time.sleep(0.0005)
+
+    def erase_chip(self, progress_callback=None):
+        """Wipes the chip cell grid sequentially in 4KB sector steps"""
+        sector_size = 4096
+        for addr in range(0, self.chip_size_bytes, sector_size):
+            self.spi.xfer2([CMD_WRITE_ENABLE])
+            cmd = [CMD_SECTOR_ERASE, (addr &gt;&gt; 16) &amp; 0xFF, (addr &gt;&gt; 8) &amp; 0xFF, addr &amp; 0xFF]
+            self.spi.xfer2(cmd)
+            self.wait_while_busy()
+            if progress_callback:
+                progress_callback(addr + sector_size, self.chip_size_bytes)
+        return True
+
+    def write_chip(self, filename, progress_callback=None):
+        """Programs chip page by page in 256-byte bursts"""
+        page_size = 256
+        with open(filename, 'rb') as f:
+            data = f.read()
+
+        for addr in range(0, min(len(data), self.chip_size_bytes), page_size):
+            chunk = list(data[addr:addr + page_size])
+            if len(chunk) &lt; page_size:
+                chunk += [0xFF] * (page_size - len(chunk))
+
+            self.spi.xfer2([CMD_WRITE_ENABLE])
+            cmd = [CMD_PAGE_PROGRAM, (addr &gt;&gt; 16) &amp; 0xFF, (addr &gt;&gt; 8) &amp; 0xFF, addr &amp; 0xFF] + chunk
+            self.spi.xfer2(cmd)
+            self.wait_while_busy()
+            if progress_callback:
+                progress_callback(addr + page_size, self.chip_size_bytes)
+        return True</code></pre>
+
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 4: Remote BIOS Streaming, Dynamic Padding &amp; Read-Back Verification</h3>
+            <p>On a busy repair bench, technicians often store known-good board dumps on Google Drive or GitHub repositories. <code>py_programmer.py</code> integrates a direct downloader inside the <code>curses</code> TUI that parses Google Drive share links (automatically resolving large-file confirmation tokens) or raw GitHub URLs right onto the Raspberry Pi.</p>
+            <p>Before writing a single byte to silicon, the safety interceptor verifies the payload size against <code>chip_size_bytes</code>. If a BIOS image is smaller than the physical chip capacity, it dynamically pads the remaining address space with <code>0xFF</code>, flashes the matrix, and performs a full 2KB-chunked read-back pass (`CMD_READ_DATA = 0x03`) to verify that the silicon contents match the source binary byte-for-byte:</p>
+            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code># Deploy and launch directly on any Raspberry Pi
+cd ~
+wget https://raw.githubusercontent.com/mesuecollins/py_programmer.py/main/py_programmer.py -O py_programmer.py
+chmod +x ~/py_programmer.py
+sudo python3 ~/py_programmer.py</code></pre>
+
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Summary</h3>
+            <p>By speaking raw JEDEC opcodes directly over <code>/dev/spidev0.0</code> in pure Python, <a href="https://github.com/mesuecollins/py_programmer.py" target="_blank" rel="noopener noreferrer" style="color: var(--color-primary); font-weight: 600;"><code>py_programmer.py</code></a> turns any Raspberry Pi into a self-contained, zero-dependency BIOS recovery workstation—proving how high-level Python ergonomics and low-level silicon engineering can come together to resurrect dead hardware.</p>
+
+            <!-- Mermaid JS -->
+            <script type="module">
+              import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+              mermaid.initialize({ startOnLoad: true, theme: 'dark' });
+            </script>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer>
+      <div class="container footer-content">
+        <div class="footer-social-links">
+          <a href="https://github.com/mesuecollins" target="_blank" rel="noopener noreferrer" class="social-icon" aria-label="GitHub" title="GitHub (@mesuecollins)"><i class="fa-brands fa-github"></i></a>
+          <a href="https://x.com/mesuecollins" target="_blank" rel="noopener noreferrer" class="social-icon" aria-label="X (Twitter)" title="X / Twitter (@mesuecollins)"><i class="fa-brands fa-x-twitter"></i></a>
+          <a href="https://www.linkedin.com/in/collins-m-b45837103/" target="_blank" rel="noopener noreferrer" class="social-icon" aria-label="LinkedIn" title="LinkedIn"><i class="fa-brands fa-linkedin-in"></i></a>
+          <a href="mailto:collinsmesue@macz.tech" class="social-icon" aria-label="Email" title="Email (collinsmesue@macz.tech)"><i class="fa-solid fa-envelope"></i></a>
+        </div>
+        <p>&copy; 2026 Collins Mesue.</p>
+      </div>
+    </footer>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+
+</html>

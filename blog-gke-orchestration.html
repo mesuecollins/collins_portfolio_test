@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800;900&display=swap"
     rel="stylesheet">
 
   <!-- Icons -->
@@ -18,15 +18,14 @@
     integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A=="
     crossorigin="anonymous" referrerpolicy="no-referrer" />
 
-  <title>Collins Mesue | Cloud & Hardware Engineer</title>
+  <title>Advanced Container Orchestration with GKE, Cloud Service Mesh & GitOps | Collins Mesue</title>
   <meta name="description"
-    content="Portfolio of Mesue Collins Asibong - Google Certified Cloud Engineer, Kotlin Multiplatform Specialist, and Hardware Engineer.">
+    content="Enterprise GKE orchestration using Node Auto-Provisioning, Google Cloud Service Mesh (mTLS), Artifact Registry, and progressive Canary delivery with Argo Rollouts.">
 
   <!-- EmailJS SDK -->
   <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <script type="text/javascript">
     (function () {
-      // Initialize EmailJS - Please replace "YOUR_PUBLIC_KEY" with your actual key
       emailjs.init({
         publicKey: "87UqFbCUt16YBYUCn",
       });
@@ -62,16 +61,20 @@
 
       <section class="section">
         <div class="container" style="padding-top: 4rem;">
-          <h1 style="font-size: 3rem; margin-bottom: 1rem; color: var(--color-primary); line-height: 1.2;">Advanced Container Orchestration with GKE & GitOps</h1>
-          <span style="color: var(--color-text-muted); display: block; margin-bottom: 2rem;">By Mesue Collins Asibong &bull; Cloud Engineering</span>
+          <div class="article-meta-bar">
+            <a href="/blog.html" class="back-link"><i class="fa-solid fa-arrow-left"></i> Back to Blog</a>
+            <span class="tag">GDG Cloud Deep Dive &bull; GKE / Service Mesh</span>
+          </div>
+          <h1 style="font-size: 3rem; margin-bottom: 1rem; color: var(--color-primary); line-height: 1.2;">Advanced Container Orchestration with GKE, Cloud Service Mesh &amp; GitOps</h1>
+          <span style="color: var(--color-text-muted); display: block; margin-bottom: 2rem;">By Mesue Collins Asibong &bull; Cloud-Native Architecture &bull; 9 min read</span>
           
           <img src="/images/gke_orchestration_preview.png" alt="GKE and GitOps Orchestration" style="width: 100%; border-radius: 12px; margin-bottom: 2.5rem; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); object-fit: cover; border: 1px solid rgba(255, 255, 255, 0.1);" />
 
           <div class="blog-content" style="max-width: 800px; color: var(--color-text); font-size: 1.1rem; line-height: 1.8;">
-            <p>Moving from basic Kubernetes deployments to managing thousands of microservices at a global scale requires paradigm shifts in orchestration, security, and deployment methodologies. Based on a decade of designing distributed systems, here is an advanced perspective on orchestrating containerized workloads on Google Kubernetes Engine (GKE).</p>
+            <p>Moving from basic Kubernetes deployments to managing mission-critical microservices at scale requires paradigm shifts in compute autoscaling, zero-trust workload identity, and progressive delivery. In this architectural deep dive, we examine how to orchestrate containerized workloads on <strong>Google Kubernetes Engine (GKE)</strong> using <strong>Node Auto-Provisioning (NAP)</strong>, Fleet-managed <strong>Cloud Service Mesh (CSM)</strong>, <strong>Artifact Registry</strong>, and <strong>Argo Rollouts</strong>.</p>
 
-            <div style="margin: 2rem 0; padding: 1.5rem; background: rgba(0,0,0,0.2); border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);">
-              <h4 style="margin-bottom: 1rem; color: var(--color-accent); text-align: center;">Advanced GKE GitOps & Service Mesh</h4>
+            <div class="diagram-box" style="margin: 2rem 0; padding: 1.5rem; background: rgba(0,0,0,0.2); border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);">
+              <h4 style="margin-bottom: 1rem; color: var(--color-accent); text-align: center;">Advanced GKE GitOps &amp; Cloud Service Mesh Architecture</h4>
               <div class="mermaid" style="text-align: center;">
                 flowchart LR
                   classDef gcp fill:#4285F4,stroke:#fff,stroke-width:2px,color:#fff
@@ -79,69 +82,82 @@
                   classDef sec fill:#ea4335,stroke:#fff,stroke-width:2px,color:#fff
                   classDef argo fill:#f4a261,stroke:#fff,stroke-width:2px,color:#000
                   
-                  Dev[Developer] -->|Merge to Main| Git[GitHub Repo]
-                  Git -->|Webhook| Argo[ArgoCD]:::argo
+                  Dev["Developer"] -->|Merge to Main| Git["GitHub Repo"]
+                  Git -->|Webhook| Argo["ArgoCD"]:::argo
                   
-                  subgraph "GKE Cluster"
-                    Argo -->|Sync| Rollout[Argo Rollouts]:::argo
+                  subgraph GKEFleet ["GKE Fleet Cluster"]
+                    Argo -->|Sync| Rollout["Argo Rollouts"]:::argo
                     
-                    subgraph "ASM Zero-Trust Mesh"
-                      Rollout -->|Traffic 95%| Stable[Stable Pods]:::k8s
-                      Rollout -->|Traffic 5%| Canary[Canary Pods]:::k8s
-                      Stable -.->|mTLS| Backend[Backend Services]:::sec
-                      Canary -.->|mTLS| Backend
+                    subgraph CSMMesh ["Cloud Service Mesh Strict mTLS"]
+                      Rollout -->|Traffic 95%| Stable["Stable Pods"]:::k8s
+                      Rollout -->|Traffic 5%| Canary["Canary Pods"]:::k8s
+                      Stable -.->|SPIFFE mTLS| Backend["Backend Services"]:::sec
+                      Canary -.->|SPIFFE mTLS| Backend
                     end
                   end
                   
-                  Prometheus[(Cloud Monitoring)]:::gcp -.->|Metrics| Rollout
-                  Stable -.->|SLIs| Prometheus
-                  Canary -.->|SLIs| Prometheus
+                  GMP[("Google Cloud Managed Prometheus")]:::gcp -.->|PromQL SLI Check| Rollout
+                  Stable -.->|Metrics| GMP
+                  Canary -.->|Metrics| GMP
               </div>
             </div>
 
-            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 1: Enabling Node Auto-Provisioning (NAP)</h3>
-            <p>Before executing configurations, we define our environment variables to ensure consistency across scripts.</p>
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 1: Enabling Node Auto-Provisioning (NAP) &amp; Compute Classes</h3>
+            <p>First, we define our project and cluster environment variables:</p>
             <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>export PROJECT_ID="my-gcp-project"
 export CLUSTER_NAME="enterprise-cluster"
 export REGION="us-central1"
 export NAMESPACE="production"
 
 gcloud config set project $PROJECT_ID</code></pre>
-            <p>Basic CPU-based autoscaling is reactive. Instead of manually defining rigid node pools, we enable NAP. GKE automatically observes pending Pods and dynamically provisions new node pools with the exact right-sized machine types and architectures required by the workloads.</p>
+            <p>Instead of manually maintaining rigid node pools, we enable <strong>Node Auto-Provisioning (NAP)</strong> with the <code>optimize-utilization</code> autoscaling profile. GKE continuously evaluates unschedulable pods and dynamically provisions optimal compute families (such as C3, C4, or Spot VMs) while rapidly consolidating underutilized nodes:</p>
             <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>gcloud container clusters update $CLUSTER_NAME \
     --enable-autoprovisioning \
-    --min-cpu 10 --max-cpu 100 \
-    --min-memory 64 --max-memory 512 \
-    --region $REGION</code></pre>
+    --autoscaling-profile=optimize-utilization \
+    --min-cpu=8 --max-cpu=120 \
+    --min-memory=32 --max-memory=512 \
+    --autoprovisioning-scopes=https://www.googleapis.com/auth/cloud-platform \
+    --region=$REGION</code></pre>
 
-            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 2: Installing Anthos Service Mesh (ASM)</h3>
-            <p>In a zero-trust architecture, the internal cluster network is considered hostile. We deploy <strong>Anthos Service Mesh</strong> (a managed distribution of Istio) to inject Envoy sidecars into every Pod. This ensures all pod-to-pod communication is cryptographically encrypted via strict mTLS.</p>
-            <p>First, we download the Google-provided <code>asmcli</code> tool and validate it:</p>
-            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>curl https://storage.googleapis.com/csm-artifacts/asm/asmcli_1.19 > asmcli
-chmod +x asmcli</code></pre>
-            <p>Next, we provision the managed control plane:</p>
-            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>./asmcli install \
-  --project_id $PROJECT_ID \
-  --cluster_name $CLUSTER_NAME \
-  --cluster_location $REGION \
-  --fleet_id $PROJECT_ID \
-  --managed \
-  --enable_all</code></pre>
-            <p>Once installed, we label our target namespace so that GKE automatically injects the Envoy sidecars into our pods:</p>
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 2: Provisioning Managed Cloud Service Mesh via GKE Fleet API</h3>
+            <p>In a zero-trust architecture, the internal cluster network is never implicitly trusted. Legacy imperative scripts like <code>asmcli</code> have been replaced by declarative <strong>GKE Fleet Mesh management</strong>. Registering the cluster to a Fleet and enabling automatic Cloud Service Mesh provisions a Google-managed control plane and issues cryptographic SPIFFE identities via Mesh CA:</p>
+            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code># 1. Register GKE cluster to the Project Fleet with Workload Identity
+gcloud container fleet memberships register $CLUSTER_NAME \
+    --gke-cluster="${REGION}/${CLUSTER_NAME}" \
+    --enable-workload-identity
+
+# 2. Enable the Cloud Service Mesh feature on the Fleet
+gcloud container fleet mesh enable --project=$PROJECT_ID
+
+# 3. Enable Google-managed control plane and data plane management
+gcloud container fleet mesh update \
+    --management=automatic \
+    --memberships=$CLUSTER_NAME \
+    --location=$REGION</code></pre>
+            <p>Once the mesh membership reports <code>ACTIVE</code>, we label our target namespace for managed proxy injection and enforce strict mutual TLS (<code>STRICT</code> mTLS) across all services:</p>
             <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>kubectl create namespace $NAMESPACE
-kubectl label namespace $NAMESPACE istio-injection=enabled</code></pre>
+kubectl label namespace $NAMESPACE istio.io/rev=asm-managed --overwrite
 
-            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 3: Installing ArgoCD & Argo Rollouts</h3>
-            <p>Enterprise orchestration demands sophisticated rollout strategies. Deploying new images via <code>kubectl apply</code> is prone to outages. Instead, we use <strong>ArgoCD</strong> for GitOps state reconciliation and <strong>Argo Rollouts</strong> for progressive Canary deployments.</p>
-            <p>Install ArgoCD into your cluster:</p>
+kubectl apply -n $NAMESPACE -f - &lt;&lt;EOF
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: default-strict-mtls
+spec:
+  mtls:
+    mode: STRICT
+EOF</code></pre>
+
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 3: Installing ArgoCD &amp; Argo Rollouts for GitOps</h3>
+            <p>Deploying container updates via imperative <code>kubectl apply</code> lacks automated blast-radius control. We install <strong>ArgoCD</strong> for continuous Git state reconciliation and <strong>Argo Rollouts</strong> for metric-driven progressive canary delivery:</p>
             <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>kubectl create namespace argocd
-kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml</code></pre>
-            <p>Install Argo Rollouts controller:</p>
-            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>kubectl create namespace argo-rollouts
+kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+
+kubectl create namespace argo-rollouts
 kubectl apply -n argo-rollouts -f https://github.com/argoproj/argo-rollouts/releases/latest/download/install.yaml</code></pre>
 
-            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 4: Configuring the Canary Rollout Manifest</h3>
-            <p>We define an Argo Rollout custom resource that replaces standard Kubernetes Deployments. Save the following as <code>rollout.yaml</code>:</p>
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 4: Configuring Canary Rollouts with Artifact Registry &amp; GMP</h3>
+            <p>With Container Registry (`gcr.io`) retired, all immutable container images are pulled from regional <strong>Google Cloud Artifact Registry</strong> (`us-central1-docker.pkg.dev`) repositories. We define an <code>AnalysisTemplate</code> backed by <strong>Google Cloud Managed Service for Prometheus (GMP)</strong> alongside our <code>Rollout</code> resource:</p>
             <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>apiVersion: argoproj.io/v1alpha1
 kind: Rollout
 metadata:
@@ -159,28 +175,32 @@ spec:
     spec:
       containers:
       - name: backend
-        image: gcr.io/my-gcp-project/payment:v2.0.0
+        image: us-central1-docker.pkg.dev/my-gcp-project/microservices/payment:v2.4.0
+        ports:
+        - containerPort: 8080
   strategy:
     canary:
       steps:
       - setWeight: 5
-      - pause: {duration: 10m}
+      - pause: {duration: 5m}
       - analysis:
           templates:
-          - templateName: success-rate
-      - setWeight: 20
-      - pause: {duration: 10m}</code></pre>
-            <p>Apply the manifest to the cluster: <code>kubectl apply -f rollout.yaml</code>.</p>
+          - templateName: gmp-http-success-rate
+      - setWeight: 25
+      - pause: {duration: 10m}
+      - setWeight: 50
+      - pause: {duration: 5m}</code></pre>
 
-            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 5: Automated Metric Analysis & Rollback</h3>
-            <p>When a new image is pushed, the orchestrator routes only 5% of live traffic to the new Canary pods. It then continuously queries Cloud Monitoring for error rates (5xx) and latency anomalies.</p>
-            <p>You can monitor the automated progression via the kubectl plugin:</p>
-            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>kubectl argo rollouts get rollout payment-service --watch</code></pre>
-            <p>If the Service Level Indicators (SLIs) remain stable, traffic is automatically incremented. If anomalies are detected, an automatic rollback is triggered without human intervention. To manually abort and instantly rollback, run:</p>
-            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>kubectl argo rollouts abort payment-service</code></pre>
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 5: Automated SLI Verification &amp; Instant Rollback</h3>
+            <p>When a new container digest is committed to Git, Argo Rollouts shifts 5% of mesh traffic to the Canary revision and queries Google Cloud Managed Service for Prometheus for HTTP 5xx error rates and P99 latency:</p>
+            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code># Watch real-time canary progression
+kubectl argo rollouts get rollout payment-service -n production --watch
+
+# Manually abort and trigger immediate 0-second traffic shift back to Stable if needed
+kubectl argo rollouts abort payment-service -n production</code></pre>
 
             <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Summary</h3>
-            <p>Enterprise GKE orchestration transcends simply scheduling containers. It is the integration of predictive autoscaling, cryptographic identity for workloads, and mathematically verified rollout processes to achieve true operational excellence at scale.</p>
+            <p>Enterprise GKE orchestration transcends simply scheduling containers. By uniting Node Auto-Provisioning, Fleet-managed Cloud Service Mesh with strict mTLS, Artifact Registry, and Prometheus-verified Argo Rollouts, platform teams achieve resilient, self-healing deployments at global scale.</p>
             
             <!-- Mermaid JS -->
             <script type="module">

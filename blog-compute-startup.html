@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800;900&display=swap"
     rel="stylesheet">
 
   <!-- Icons -->
@@ -18,15 +18,14 @@
     integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A=="
     crossorigin="anonymous" referrerpolicy="no-referrer" />
 
-  <title>Collins Mesue | Cloud & Hardware Engineer</title>
+  <title>Automating Shielded Compute Engine Deployments with Remote Startup Scripts | Collins Mesue</title>
   <meta name="description"
-    content="Portfolio of Mesue Collins Asibong - Google Certified Cloud Engineer, Kotlin Multiplatform Specialist, and Hardware Engineer.">
+    content="Step-by-step guide on automating Shielded Google Compute Engine VMs using remote idempotent startup scripts in Cloud Storage and least-privilege IAM Service Accounts.">
 
   <!-- EmailJS SDK -->
   <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <script type="text/javascript">
     (function () {
-      // Initialize EmailJS - Please replace "YOUR_PUBLIC_KEY" with your actual key
       emailjs.init({
         publicKey: "87UqFbCUt16YBYUCn",
       });
@@ -62,133 +61,111 @@
 
       <section class="section">
         <div class="container" style="padding-top: 4rem;">
-          <h1 style="font-size: 3rem; margin-bottom: 1rem; color: var(--color-primary); line-height: 1.2;">Deploying Compute Instances with Remote Startup Scripts</h1>
-          <span style="color: var(--color-text-muted); display: block; margin-bottom: 2rem;">By Mesue Collins Asibong &bull; Cloud Engineering</span>
+          <div class="article-meta-bar">
+            <a href="/blog.html" class="back-link"><i class="fa-solid fa-arrow-left"></i> Back to Blog</a>
+            <span class="tag">GDG Cloud Study Jam &bull; GCE / Automation</span>
+          </div>
+          <h1 style="font-size: 3rem; margin-bottom: 1rem; color: var(--color-primary); line-height: 1.2;">Automating Shielded Compute Engine Deployments with Remote Startup Scripts</h1>
+          <span style="color: var(--color-text-muted); display: block; margin-bottom: 2rem;">By Mesue Collins Asibong &bull; Cloud Infrastructure &bull; 6 min read</span>
           
           <img src="/images/compute_startup_preview.png" alt="Compute Instance Startup Scripts" style="width: 100%; border-radius: 12px; margin-bottom: 2.5rem; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); object-fit: cover; border: 1px solid rgba(255, 255, 255, 0.1);" />
 
           <div class="blog-content" style="max-width: 800px; color: var(--color-text); font-size: 1.1rem; line-height: 1.8;">
-            <p>Automating Compute Engine deployments is critical for scalable infrastructure. While passing a local startup script directly via metadata is common for quick tests, externalizing your configuration scripts to Cloud Storage is the enterprise standard. It enables version control, dynamic updates without recreating instances, and strict IAM boundaries.</p>
+            <p>Automating Compute Engine initialization is foundational for scalable cloud infrastructure. While passing an inline startup script directly via VM metadata works for quick experiments, externalizing bootstrap scripts to <strong>Google Cloud Storage</strong> is the enterprise standard. It decouples configuration updates from immutable Instance Templates, enforces strict IAM boundaries via dedicated Service Accounts, and integrates cleanly with <strong>Shielded VMs</strong>.</p>
 
-            <div style="margin: 2rem 0; padding: 1.5rem; background: rgba(0,0,0,0.2); border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);">
-              <h4 style="margin-bottom: 1rem; color: var(--color-accent); text-align: center;">Remote Script Execution Architecture</h4>
+            <div class="diagram-box" style="margin: 2rem 0; padding: 1.5rem; background: rgba(0,0,0,0.2); border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);">
+              <h4 style="margin-bottom: 1rem; color: var(--color-accent); text-align: center;">Remote Script Execution &amp; Least-Privilege IAM Architecture</h4>
               <div class="mermaid" style="text-align: center;">
                 flowchart TD
                   classDef gcp fill:#4285F4,stroke:#fff,stroke-width:2px,color:#fff
                   classDef vm fill:#f4a261,stroke:#fff,stroke-width:2px,color:#000
                   classDef iam fill:#ea4335,stroke:#fff,stroke-width:2px,color:#fff
                   
-                  Dev([Developer]) -->|gsutil cp| GCS[(Cloud Storage Bucket)]:::gcp
+                  Dev(["Cloud Engineer"]) -->|gcloud storage cp| GCS[("Cloud Storage Bucket")]:::gcp
                   
-                  subgraph "Compute Engine (GCE)"
-                    VM[VM Instance]:::vm
+                  subgraph GCE ["Compute Engine Shielded VM"]
+                    VM["Debian 12 VM Instance"]:::vm
                   end
                   
-                  SA{Service Account}:::iam -.->|IAM Authorization| GCS
-                  VM -->|Impersonates| SA
+                  SA{"Dedicated Least-Privilege SA"}:::iam -.->|storage.objectViewer| GCS
+                  VM -->|Attaches Identity| SA
                   
-                  VM -->|Boot up| API[Google Metadata Server]:::gcp
+                  VM -->|Boot Sequence| API["Google Metadata Server"]:::gcp
                   API -.->|startup-script-url| VM
-                  VM -->|HTTP GET| GCS
-                  GCS -.->|install-web.sh| VM
+                  VM -->|Authenticated Pull| GCS
+                  GCS -.->|install-web-optimized.sh| VM
                   
-                  VM -->|Executes Script| Web[Apache Web Server]:::gcp
+                  VM -->|Executes Idempotent Script| Web["Apache and Cloud Ops Agent"]:::gcp
               </div>
             </div>
 
-            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 1: Setting up the Execution Environment</h3>
-            <p>We begin by defining environment variables for our project, region, and the unique Cloud Storage bucket name we will create. Cloud Storage buckets require globally unique names, so appending the project ID is a best practice.</p>
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 1: Setting up the Environment &amp; Dedicated Service Account</h3>
+            <p>Using the default Compute Engine service account (`PROJECT_NUMBER-compute@developer.gserviceaccount.com`) with legacy OAuth scopes is a security anti-pattern because it often inherits broad `Editor` permissions. Instead, we create a dedicated, least-privilege IAM Service Account scoped strictly to reading our bootstrap bucket and writing Cloud Logging/Monitoring telemetry:</p>
             <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>export PROJECT_ID=$(gcloud config get-value project)
 export REGION="us-central1"
 export ZONE="us-central1-a"
 export BUCKET_NAME="gs://${PROJECT_ID}-startup-scripts"
+export SA_NAME="gce-web-bootstrap-sa"
+export SA_EMAIL="${SA_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
 
 gcloud config set compute/region $REGION
-gcloud config set compute/zone $ZONE</code></pre>
+gcloud config set compute/zone $ZONE
 
-            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 2: Creating the Cloud Storage Bucket</h3>
-            <p>We use the <code>gsutil</code> or the modern <code>gcloud storage</code> command to provision our regional bucket. Keeping the bucket in the same region as the compute instances reduces egress latency and avoids cross-region network charges during the boot sequence.</p>
+# Create dedicated least-privilege Service Account
+gcloud iam service-accounts create $SA_NAME \
+    --display-name="GCE Bootstrap Least-Privilege SA"
+
+for ROLE in roles/logging.logWriter roles/monitoring.metricWriter; do
+  gcloud projects add-iam-policy-binding $PROJECT_ID \
+      --member="serviceAccount:${SA_EMAIL}" \
+      --role="$ROLE"
+done</code></pre>
+
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 2: Provisioning the Hardened Cloud Storage Bucket</h3>
+            <p>We use <code>gcloud storage buckets create</code> with Uniform Bucket-Level Access and Public Access Prevention enforced, then grant <code>roles/storage.objectViewer</code> exclusively to our VM's service account:</p>
             <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>gcloud storage buckets create $BUCKET_NAME \
     --location=$REGION \
-    --uniform-bucket-level-access</code></pre>
+    --uniform-bucket-level-access \
+    --public-access-prevention
 
-            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 3: Writing and Uploading the Bash Script</h3>
-            <p>Our goal is to deploy an Apache web server that automatically serves a custom HTML page upon boot. We'll write the script locally and then upload it to our bucket.</p>
-            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>cat &lt;&lt; 'EOF' &gt; install-web.sh
-#!/bin/bash
-apt-get update
-apt-get install -y apache2
-cat &lt;&lt; 'INDEX' &gt; /var/www/html/index.html
-&lt;html&gt;&lt;body&gt;
-&lt;h1&gt;Hello World from a Remote Startup Script!&lt;/h1&gt;
-&lt;p&gt;Deployed automatically on boot.&lt;/p&gt;
-&lt;/body&gt;&lt;/html&gt;
-INDEX
-systemctl restart apache2
-EOF
+gcloud storage buckets add-iam-policy-binding $BUCKET_NAME \
+    --member="serviceAccount:${SA_EMAIL}" \
+    --role="roles/storage.objectViewer"</code></pre>
 
-gcloud storage cp install-web.sh $BUCKET_NAME/install-web.sh</code></pre>
-
-            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 4: Provisioning the Compute Instance</h3>
-            <p>Now, we create the Compute Engine VM. The critical flag here is <code>--metadata startup-script-url=...</code>. By passing the Cloud Storage URI, the Compute Engine guest environment automatically authenticates using the default compute service account, downloads the script, and executes it as the <code>root</code> user during boot.</p>
-            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>gcloud compute instances create web-server-vm \
-    --machine-type=e2-micro \
-    --image-family=debian-11 \
-    --image-project=debian-cloud \
-    --scopes=default,storage-ro \
-    --tags=http-server \
-    --metadata=startup-script-url=${BUCKET_NAME}/install-web.sh</code></pre>
-
-            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 5: Enabling Firewall Rules & Verifying</h3>
-            <p>Because we tagged the instance with <code>http-server</code>, we must ensure the VPC firewall allows inbound traffic on port 80 to that tag.</p>
-            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>gcloud compute firewall-rules create default-allow-http \
-    --direction=INGRESS \
-    --priority=1000 \
-    --network=default \
-    --action=ALLOW \
-    --rules=tcp:80 \
-    --source-ranges=0.0.0.0/0 \
-    --target-tags=http-server</code></pre>
-            <p>Once the VM completes its boot cycle (which takes about 30 seconds), grab the external IP address:</p>
-            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>EXTERNAL_IP=$(gcloud compute instances describe web-server-vm \
-  --format='get(networkInterfaces[0].accessConfigs[0].natIP)')
-
-curl http://$EXTERNAL_IP</code></pre>
-
-            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 6: Optimizing for Idempotency</h3>
-            <p>Startup scripts run on <i>every</i> boot. To prevent unnecessary package re-installations or service disruptions during reboots, scripts must be idempotent. We can optimize our script by checking if the web server is already configured before executing.</p>
-            
-            <div style="margin: 2rem 0; padding: 1.5rem; background: rgba(0,0,0,0.2); border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);">
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 3: Writing an Idempotent Startup Script with Ops Agent</h3>
+            <p>Startup scripts execute on <em>every</em> system boot. To prevent package re-installation or service downtime during routine maintenance reboots, scripts must be strictly <strong>idempotent</strong>:</p>
+            <div class="diagram-box" style="margin: 2rem 0; padding: 1.5rem; background: rgba(0,0,0,0.2); border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);">
               <h4 style="margin-bottom: 1rem; color: var(--color-accent); text-align: center;">Idempotent Execution Flow</h4>
               <div class="mermaid" style="text-align: center;">
                 flowchart LR
                   classDef state fill:#326ce5,stroke:#fff,stroke-width:2px,color:#fff
                   classDef action fill:#ea4335,stroke:#fff,stroke-width:2px,color:#fff
                   
-                  Start([System Boot]) --> Check{Is Apache Installed?}
-                  Check -->|Yes| Skip[Skip Installation]:::state
-                  Check -->|No| Install[Run apt-get install]:::action
-                  Install --> StartService[Enable & Start Service]:::action
-                  Skip --> End([Boot Complete])
+                  Start(["System Boot"]) --> Check{"Is Apache Installed?"}
+                  Check -->|Yes| Skip["Skip Installation"]:::state
+                  Check -->|No| Install["Install Apache and Ops Agent"]:::action
+                  Install --> StartService["Enable and Start Services"]:::action
+                  Skip --> End(["Boot Complete"])
                   StartService --> End
               </div>
             </div>
 
             <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>cat &lt;&lt; 'EOF' &gt; install-web-optimized.sh
 #!/bin/bash
-if ! command -v apache2 &amp;&gt; /dev/null
-then
-    echo "Apache not found. Installing..."
+set -euo pipefail
+
+if ! command -v apache2 &amp;&gt; /dev/null; then
+    echo "Apache not found. Running initial bootstrap..."
     apt-get update
     apt-get install -y apache2
     cat &lt;&lt; 'INDEX' &gt; /var/www/html/index.html
-    &lt;html&gt;&lt;body&gt;
-    &lt;h1&gt;Optimized Remote Startup Script&lt;/h1&gt;
-    &lt;p&gt;Idempotent execution verified.&lt;/p&gt;
-    &lt;body&gt;&lt;/html&gt;
+&lt;!doctype html&gt;
+&lt;html&gt;&lt;body&gt;
+  &lt;h1&gt;Hello from a Shielded Debian 12 GCE Instance!&lt;/h1&gt;
+  &lt;p&gt;Provisioned via idempotent remote startup script.&lt;/p&gt;
+&lt;/body&gt;&lt;/html&gt;
 INDEX
-    systemctl enable apache2
-    systemctl restart apache2
+    systemctl enable --now apache2
 else
     echo "Apache is already installed. Skipping initialization."
 fi
@@ -196,8 +173,36 @@ EOF
 
 gcloud storage cp install-web-optimized.sh $BUCKET_NAME/install-web-optimized.sh</code></pre>
 
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 4: Launching a Shielded Debian 12 VM Instance</h3>
+            <p>We provision our Compute Engine VM using the modern <strong>Debian 12 (Bookworm)</strong> image family, attach our dedicated service account with <code>--scopes=cloud-platform</code> (letting IAM govern permissions rather than legacy access scopes), and enable <strong>Shielded VM Secure Boot &amp; vTPM integrity monitoring</strong>:</p>
+            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>gcloud compute instances create web-server-vm \
+    --machine-type=e2-micro \
+    --image-family=debian-12 \
+    --image-project=debian-cloud \
+    --service-account=$SA_EMAIL \
+    --scopes=cloud-platform \
+    --shielded-secure-boot \
+    --shielded-vtpm \
+    --shielded-integrity-monitoring \
+    --tags=http-server \
+    --metadata=startup-script-url=${BUCKET_NAME}/install-web-optimized.sh</code></pre>
+
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 5: Configuring VPC Firewall Rules &amp; Inspecting Serial Logs</h3>
+            <p>Finally, we allow ingress TCP port 80 traffic to instances tagged <code>http-server</code> and verify execution via the guest serial port output:</p>
+            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>gcloud compute firewall-rules create default-allow-http \
+    --direction=INGRESS \
+    --priority=1000 \
+    --network=default \
+    --action=ALLOW \
+    --rules=tcp:80 \
+    --source-ranges=0.0.0.0/0 \
+    --target-tags=http-server
+
+# Audit startup script execution directly from the VM serial port
+gcloud compute instances get-serial-port-output web-server-vm --zone=$ZONE | grep -i "startup-script"</code></pre>
+
             <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Summary</h3>
-            <p>Externalizing startup scripts to Cloud Storage is a foundational practice in Google Cloud. By enforcing idempotency, infrastructure teams can modify the behavior of instances dynamically without ever touching the Instance Template or modifying metadata directly, ensuring clean, scalable configuration management.</p>
+            <p>Externalizing startup scripts to Cloud Storage while enforcing idempotency, dedicated IAM Service Accounts, and Shielded VM integrity checks provides a clean, auditable foundation for Google Compute Engine automation at scale.</p>
             
             <!-- Mermaid JS -->
             <script type="module">

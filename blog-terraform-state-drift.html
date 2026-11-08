@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/cloud-favicon.svg" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800;900&display=swap"
+    rel="stylesheet">
+
+  <!-- Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A=="
+    crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+  <title>Mastering Terraform State & Drift Management on Google Cloud | Collins Mesue</title>
+  <meta name="description"
+    content="Deep dive into enterprise Terraform state security with Cloud KMS, automated drift detection via Cloud Build, and declarative state reconciliation on Google Cloud Platform.">
+
+  <!-- EmailJS SDK -->
+  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <script type="text/javascript">
+    (function () {
+      emailjs.init({
+        publicKey: "87UqFbCUt16YBYUCn",
+      });
+    })();
+  </script>
+</head>
+
+<body>
+  <div id="app">
+    <!-- Navigation -->
+    <nav class="glass" id="navbar">
+      <div class="container nav-content">
+        <a href="/" class="logo">Collins Mesue<span class="dot">.</span></a>
+        <ul class="nav-links">
+          <li><a href="/about.html">About</a></li>
+          <li><a href="/projects.html">Projects</a></li>
+          <li><a href="/skills.html">Skills</a></li>
+          <li><a href="/speaking.html">Speaking</a></li>
+          <li><a href="/blog.html">Blog</a></li>
+          <li><a href="/contact.html" class="btn-primary">Contact</a></li>
+          <li>
+            <button id="theme-toggle" aria-label="Toggle Dark Mode" class="theme-btn">
+              <i class="fa-solid fa-moon"></i>
+            </button>
+          </li>
+        </ul>
+        <div class="mobile-toggle" aria-label="Toggle navigation">
+          <i class="fa-solid fa-bars"></i>
+        </div>
+      </div>
+    </nav>
+    <main>
+
+      <section class="section">
+        <div class="container" style="padding-top: 4rem;">
+          <div class="article-meta-bar">
+            <a href="/blog.html" class="back-link"><i class="fa-solid fa-arrow-left"></i> Back to Blog</a>
+            <span class="tag">DevFest Kampala 2026 &bull; GCP / IaC</span>
+          </div>
+          <h1 style="font-size: 3rem; margin-bottom: 1rem; color: var(--color-primary); line-height: 1.2;">Mastering Terraform State &amp; Drift Management on Google Cloud</h1>
+          <span style="color: var(--color-text-muted); display: block; margin-bottom: 2rem;">By Mesue Collins Asibong &bull; Cloud Engineering &amp; DevOps &bull; 10 min read</span>
+
+          <img src="/images/terraform_state_drift_preview.png" alt="Mastering Terraform State and Drift Management on Google Cloud" style="width: 100%; border-radius: 12px; margin-bottom: 2.5rem; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); object-fit: cover; border: 1px solid rgba(255, 255, 255, 0.1);" />
+
+          <div class="blog-content" style="max-width: 800px; color: var(--color-text); font-size: 1.1rem; line-height: 1.8;">
+            <p>Writing initial Terraform code to spin up a VPC or a Google Kubernetes Engine (GKE) cluster is only 10% of the Infrastructure-as-Code (IaC) journey. The remaining 90% happens on Day 2 and beyond: protecting sensitive state files from credential leakage, preventing concurrent state corruption across distributed engineering teams, and reconciling <strong>infrastructure drift</strong> when an on-call engineer makes an emergency firewall change in the Google Cloud Console at 2:00 AM.</p>
+
+            <p>Adapted from my technical session at <strong>DevFest Kampala 2026</strong>, this guide walks through a production-hardened blueprint for managing Terraform state and automating drift remediation on Google Cloud Platform (GCP).</p>
+
+            <div class="diagram-box" style="margin: 2rem 0; padding: 1.5rem; background: rgba(0,0,0,0.2); border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);">
+              <h4 style="margin-bottom: 1rem; color: var(--color-accent); text-align: center;">Enterprise State &amp; Automated Drift Detection Architecture</h4>
+              <div class="mermaid" style="text-align: center;">
+                flowchart TD
+                  classDef gcp fill:#4285F4,stroke:#fff,stroke-width:2px,color:#fff
+                  classDef sec fill:#ea4335,stroke:#fff,stroke-width:2px,color:#fff
+                  classDef tf fill:#7B42BC,stroke:#fff,stroke-width:2px,color:#fff
+                  classDef alert fill:#f4b400,stroke:#000,stroke-width:2px,color:#000
+
+                  Git["GitHub Repository"] -->|PR or Merge| CB["Cloud Build Pipeline"]:::gcp
+                  Scheduler["Cloud Scheduler"] -->|Cron Every 4h| CB
+
+                  subgraph StateBoundary ["State Security Boundary"]
+                    GCS[("Cloud Storage State Bucket")]:::gcp
+                    KMS["Cloud KMS CMEK Key"]:::sec
+                    KMS -.->|Encrypts default.tfstate| GCS
+                  end
+
+                  CB -->|Native GCS Lock and Read| GCS
+                  CB -->|terraform plan -detailed-exitcode| GCPAPI["Google Cloud APIs"]:::tf
+                  GCPAPI -->|Exit Code 2 Drift Detected| PubSub["Cloud Pub/Sub Topic"]:::alert
+                  PubSub -->|Webhook Notification| SecOps["SecOps and GitHub Issue"]:::alert
+              </div>
+            </div>
+
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 1: Provisioning a CMEK-Encrypted GCS State Backend</h3>
+            <p>A critical truth of Terraform is that <code>terraform.tfstate</code> stores attributes in plain text—including initial database passwords, TLS private keys, and service account tokens. Storing state in a standard bucket without strict access boundaries or Customer-Managed Encryption Keys (CMEK) violates enterprise compliance frameworks.</p>
+            <p>We begin by provisioning a dedicated Cloud KMS KeyRing and symmetric key, granting the Cloud Storage service agent permission to encrypt and decrypt state objects, and enabling Object Versioning plus Soft Delete retention:</p>
+            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>export PROJECT_ID="enterprise-cloud-prod"
+export REGION="us-central1"
+export STATE_BUCKET="gs://${PROJECT_ID}-tfstate-vault"
+export KMS_KEYRING="tfstate-keyring"
+export KMS_KEY="tfstate-cmek-key"
+
+# 1. Create Cloud KMS KeyRing and Key with 90-day automatic rotation
+gcloud kms keyrings create $KMS_KEYRING --location=$REGION
+
+gcloud kms keys create $KMS_KEY \
+    --location=$REGION \
+    --keyring=$KMS_KEYRING \
+    --purpose=encryption \
+    --rotation-period="7776000s" \
+    --next-rotation-time="$(date -u -v+90d +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -d '+90 days' +%Y-%m-%dT%H:%M:%SZ)"
+
+# 2. Authorize the GCS Service Agent to use the CMEK key
+PROJECT_NUMBER=$(gcloud projects describe $PROJECT_ID --format="value(projectNumber)")
+gcloud kms keys add-iam-policy-binding $KMS_KEY \
+    --location=$REGION \
+    --keyring=$KMS_KEYRING \
+    --member="serviceAccount:service-${PROJECT_NUMBER}@gs-project-accounts.iam.gserviceaccount.com" \
+    --role="roles/cloudkms.cryptoKeyEncrypterDecrypter"
+
+# 3. Create the hardened GCS bucket with versioning and 30-day soft delete
+gcloud storage buckets create $STATE_BUCKET \
+    --location=$REGION \
+    --uniform-bucket-level-access \
+    --public-access-prevention \
+    --default-encryption-key="projects/${PROJECT_ID}/locations/${REGION}/keyRings/${KMS_KEYRING}/cryptoKeys/${KMS_KEY}" \
+    --soft-delete-duration=30d
+
+gcloud storage buckets update $STATE_BUCKET --versioning</code></pre>
+
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 2: Blast-Radius Isolation &amp; Native GCS State Locking</h3>
+            <p>Monolithic state files—where networking, GKE clusters, Cloud SQL, and application IAM live in a single <code>default.tfstate</code>—turn every <code>terraform apply</code> into a high-stakes event. Instead, partition state by lifecycle and blast radius (e.g., <code>01-network</code>, <code>02-data-plane</code>, <code>03-compute-gke</code>) using distinct GCS prefixes.</p>
+            <p>Google Cloud Storage natively supports atomic object locking via HTTP preconditions (<code>ifGenerationMatch: 0</code>), meaning Terraform automatically creates a <code>.tflock</code> file in your bucket without needing an external database:</p>
+            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>terraform {
+  required_version = "&gt;= 1.9.0"
+
+  required_providers {
+    google = {
+      source  = "hashicorp/google"
+      version = "~&gt; 6.12.0"
+    }
+  }
+
+  backend "gcs" {
+    bucket                      = "enterprise-cloud-prod-tfstate-vault"
+    prefix                      = "env/production/03-compute-gke"
+    kms_encryption_key          = "projects/enterprise-cloud-prod/locations/us-central1/keyRings/tfstate-keyring/cryptoKeys/tfstate-cmek-key"
+    impersonate_service_account = "tf-orchestrator@enterprise-cloud-prod.iam.gserviceaccount.com"
+  }
+}</code></pre>
+
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 3: Automated Drift Detection with Cloud Build &amp; Cloud Scheduler</h3>
+            <p>Infrastructure drift occurs when live GCP resources diverge from the Git-committed HCL—typically due to manual hotfixes via the Cloud Console ("ClickOps"), imperative <code>gcloud</code> scripts, or external controllers modifying labels and firewall rules. Waiting until the next feature deployment to discover drift slows down engineering velocity.</p>
+            <p>We solve this by running a scheduled drift-detection pipeline in <strong>Cloud Build</strong> using <code>terraform plan -detailed-exitcode</code>, which returns:</p>
+            <ul style="margin-bottom: 1.5rem; padding-left: 1.5rem; color: var(--color-text-muted);">
+              <li><code>0</code> — Succeeded with zero diff (Infrastructure matches Git state).</li>
+              <li><code>1</code> — Error occurred during plan evaluation.</li>
+              <li><code>2</code> — Succeeded, and <strong>non-empty diff (drift) was detected</strong>.</li>
+            </ul>
+            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code># cloudbuild-drift.yaml
+steps:
+  - name: 'hashicorp/terraform:1.10'
+    id: 'detect-drift'
+    entrypoint: 'sh'
+    args:
+      - '-c'
+      - |
+        terraform init -input=false
+        set +e
+        terraform plan -detailed-exitcode -no-color -out=tfplan &gt; plan_output.txt
+        EXIT_CODE=$?
+        set -e
+
+        if [ $EXIT_CODE -eq 2 ]; then
+          echo "⚠️ DRIFT DETECTED in production infrastructure!"
+          gcloud pubsub topics publish infra-drift-alerts \
+            --message="Drift detected in ${BUILD_ID}. Review Cloud Build logs." \
+            --attribute="environment=production,severity=HIGH"
+          cat plan_output.txt
+          exit 1
+        elif [ $EXIT_CODE -ne 0 ]; then
+          echo "❌ Terraform plan failed with error."
+          exit $EXIT_CODE
+        else
+          echo "✅ Zero infrastructure drift detected."
+        fi
+options:
+  logging: CLOUD_LOGGING_ONLY</code></pre>
+
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 4: Declarative Drift Remediation (`import`, `moved`, and `removed`)</h3>
+            <p>Historically, fixing drift or refactoring modules required imperative CLI state surgery (<code>terraform import</code> or <code>terraform state mv</code>)—commands that bypass peer review and risk corrupting production state if run locally. Modern Terraform (1.5 through 1.10+) provides <strong>config-driven declarative blocks</strong> that execute cleanly inside your GitOps CI/CD pipeline.</p>
+            <p>Suppose the security team manually created an emergency Cloud Armor rate-limiting rule during a DDoS incident. Instead of deleting their work or running manual CLI imports, we adopt the live resource declaratively and generate its HCL:</p>
+            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code># 1. Declaratively import the emergency Cloud Armor policy via Git PR
+import {
+  to = google_compute_security_policy.edge_waf_policy
+  id = "projects/enterprise-cloud-prod/global/securityPolicies/emergency-ddos-shield"
+}
+
+# 2. Refactoring a module path without destroying &amp; recreating Cloud SQL
+moved {
+  from = google_sql_database_instance.primary_db
+  to   = module.highly_available_sql.google_sql_database_instance.primary
+}
+
+# 3. Decommissioning a legacy resource from Terraform state without destroying the underlying GCP disk
+removed {
+  from = google_compute_disk.legacy_archive_volume
+  lifecycle {
+    destroy = false
+  }
+}</code></pre>
+            <p>By running <code>terraform plan -generate-config-out=imported_waf.tf</code>, Terraform inspects the GCP API and writes the exact HCL resource definition for the imported Cloud Armor policy, allowing you to commit it straight into version control.</p>
+
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 5: Continuous Health Assertions with `check` Blocks</h3>
+            <p>Resource creation succeeding in the Google Cloud API does not guarantee functional readiness. Unlike <code>postcondition</code> blocks (which halt execution and mark resources as tainted), <code>check</code> blocks validate real-time infrastructure health and surface warnings on every run:</p>
+            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>check "verify_gke_gateway_tls_health" {
+  data "http" "gateway_healthz" {
+    url = "https://api.macz.tech/healthz"
+  }
+
+  assert {
+    condition     = data.http.gateway_healthz.status_code == 200
+    error_message = "GKE External Gateway endpoint returned ${data.http.gateway_healthz.status_code} instead of 200 OK!"
+  }
+}</code></pre>
+
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Key Takeaways</h3>
+            <p>True Cloud DevOps maturity means treating Terraform state as a Tier-1 security asset. By combining CMEK-backed Cloud Storage buckets, service account impersonation, scheduled Cloud Build drift detection, and declarative <code>import</code>/<code>moved</code> workflows, platform teams on Google Cloud can eliminate configuration drift while maintaining auditability across every environment.</p>
+
+            <!-- Mermaid JS -->
+            <script type="module">
+              import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+              mermaid.initialize({ startOnLoad: true, theme: 'dark' });
+            </script>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer>
+      <div class="container footer-content">
+        <div class="footer-social-links">
+          <a href="https://github.com/mesuecollins" target="_blank" rel="noopener noreferrer" class="social-icon" aria-label="GitHub" title="GitHub (@mesuecollins)"><i class="fa-brands fa-github"></i></a>
+          <a href="https://x.com/mesuecollins" target="_blank" rel="noopener noreferrer" class="social-icon" aria-label="X (Twitter)" title="X / Twitter (@mesuecollins)"><i class="fa-brands fa-x-twitter"></i></a>
+          <a href="https://www.linkedin.com/in/collins-m-b45837103/" target="_blank" rel="noopener noreferrer" class="social-icon" aria-label="LinkedIn" title="LinkedIn"><i class="fa-brands fa-linkedin-in"></i></a>
+          <a href="mailto:collinsmesue@macz.tech" class="social-icon" aria-label="Email" title="Email (collinsmesue@macz.tech)"><i class="fa-solid fa-envelope"></i></a>
+        </div>
+        <p>&copy; 2026 Collins Mesue.</p>
+      </div>
+    </footer>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+
+</html>

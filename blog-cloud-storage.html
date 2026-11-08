@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/cloud-favicon.svg" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800;900&display=swap"
+    rel="stylesheet">
+
+  <!-- Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A=="
+    crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+  <title>Google Cloud Storage Fundamentals: Storage Classes, IAM & Lifecycle Rules | Collins Mesue</title>
+  <meta name="description"
+    content="Practical guide to Google Cloud Storage covering storage classes (Standard, Nearline, Coldline, Archive), gcloud storage CLI, Uniform Bucket-Level Access, and Object Lifecycle Management.">
+
+  <!-- EmailJS SDK -->
+  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <script type="text/javascript">
+    (function () {
+      emailjs.init({
+        publicKey: "87UqFbCUt16YBYUCn",
+      });
+    })();
+  </script>
+</head>
+
+<body>
+  <div id="app">
+    <!-- Navigation -->
+    <nav class="glass" id="navbar">
+      <div class="container nav-content">
+        <a href="/" class="logo">Collins Mesue<span class="dot">.</span></a>
+        <ul class="nav-links">
+          <li><a href="/about.html">About</a></li>
+          <li><a href="/projects.html">Projects</a></li>
+          <li><a href="/skills.html">Skills</a></li>
+          <li><a href="/speaking.html">Speaking</a></li>
+          <li><a href="/blog.html">Blog</a></li>
+          <li><a href="/contact.html" class="btn-primary">Contact</a></li>
+          <li>
+            <button id="theme-toggle" aria-label="Toggle Dark Mode" class="theme-btn">
+              <i class="fa-solid fa-moon"></i>
+            </button>
+          </li>
+        </ul>
+        <div class="mobile-toggle" aria-label="Toggle navigation">
+          <i class="fa-solid fa-bars"></i>
+        </div>
+      </div>
+    </nav>
+    <main>
+
+      <section class="section">
+        <div class="container" style="padding-top: 4rem;">
+          <div class="article-meta-bar">
+            <a href="/blog.html" class="back-link"><i class="fa-solid fa-arrow-left"></i> Back to Blog</a>
+            <span class="tag">GDG Cloud Study Jam &bull; Cloud Storage</span>
+          </div>
+          <h1 style="font-size: 3rem; margin-bottom: 1rem; color: var(--color-primary); line-height: 1.2;">Google Cloud Storage Fundamentals: Storage Classes, IAM &amp; Lifecycle Rules</h1>
+          <span style="color: var(--color-text-muted); display: block; margin-bottom: 2rem;">By Mesue Collins Asibong &bull; Cloud Engineering &bull; 6 min read</span>
+
+          <img src="/images/cloud_storage_preview.png" alt="Google Cloud Storage Fundamentals Architecture" style="width: 100%; border-radius: 12px; margin-bottom: 2.5rem; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); object-fit: cover; border: 1px solid rgba(255, 255, 255, 0.1);" />
+
+          <div class="blog-content" style="max-width: 800px; color: var(--color-text); font-size: 1.1rem; line-height: 1.8;">
+            <p><strong>Google Cloud Storage (GCS)</strong> is the foundational object storage service on Google Cloud Platform, designed for 99.999999999% (11 nines) annual durability. Whether you are hosting static web assets, storing database backups, staging data for BigQuery, or saving Terraform state files, understanding how to configure storage classes, IAM access controls, and automated lifecycle policies is essential for every Cloud Engineer.</p>
+
+            <p>Adapted from my <strong>Google Cloud Study Jam</strong> session, this guide walks through creating, securing, and optimizing Cloud Storage buckets using the modern <code>gcloud storage</code> CLI.</p>
+
+            <div class="diagram-box" style="margin: 2rem 0; padding: 1.5rem; background: rgba(0,0,0,0.2); border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);">
+              <h4 style="margin-bottom: 1rem; color: var(--color-accent); text-align: center;">Cloud Storage Lifecycle &amp; Tiering Workflow</h4>
+              <div class="mermaid" style="text-align: center;">
+                flowchart LR
+                  classDef std fill:#4285F4,stroke:#fff,stroke-width:2px,color:#fff
+                  classDef near fill:#34a853,stroke:#fff,stroke-width:2px,color:#fff
+                  classDef cold fill:#fbbc05,stroke:#000,stroke-width:2px,color:#000
+                  classDef arch fill:#ea4335,stroke:#fff,stroke-width:2px,color:#fff
+
+                  Upload(["Object Upload"]) --> Standard["Standard Storage (Hot Data)"]:::std
+                  Standard -->|After 30 Days| Nearline["Nearline Storage (Monthly)"]:::near
+                  Nearline -->|After 90 Days| Coldline["Coldline Storage (Quarterly)"]:::cold
+                  Coldline -->|After 365 Days| Archive["Archive Storage (Compliance)"]:::arch
+              </div>
+            </div>
+
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 1: Choosing the Right Storage Class &amp; Location</h3>
+            <p>Google Cloud Storage provides four primary storage classes. All classes share the same high durability and millisecond-level first-byte latency, differing primarily in storage cost, minimum storage duration, and retrieval fees:</p>
+            <ul style="margin-bottom: 1.5rem; padding-left: 1.5rem; color: var(--color-text-muted);">
+              <li><strong>Standard:</strong> Best for "hot" data accessed frequently (websites, streaming videos, active analytics). No minimum duration or retrieval fee.</li>
+              <li><strong>Nearline:</strong> Low-cost storage for data accessed at most once every <strong>30 days</strong> (e.g., monthly backups).</li>
+              <li><strong>Coldline:</strong> Very low-cost storage for data accessed at most once every <strong>90 days</strong> (e.g., disaster recovery snapshots).</li>
+              <li><strong>Archive:</strong> Lowest-cost storage for regulatory archives and data accessed less than once a <strong>year (365 days)</strong>.</li>
+            </ul>
+
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 2: Creating a Secure Bucket with `gcloud storage`</h3>
+            <p>The modern <code>gcloud storage</code> CLI replaces legacy <code>gsutil</code> commands with faster parallel transfers and cleaner syntax. When creating a bucket, always enable <strong>Uniform Bucket-Level Access</strong> (which disables legacy per-object ACLs in favor of centralized Cloud IAM) and enforce <strong>Public Access Prevention</strong> unless explicitly serving public assets:</p>
+            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>export PROJECT_ID=$(gcloud config get-value project)
+export BUCKET_NAME="gs://${PROJECT_ID}-app-data-bucket"
+export REGION="us-central1"
+
+# Create a regional Standard bucket with Uniform Bucket-Level Access and Public Access Prevention
+gcloud storage buckets create $BUCKET_NAME \
+    --project=$PROJECT_ID \
+    --location=$REGION \
+    --default-storage-class=STANDARD \
+    --uniform-bucket-level-access \
+    --public-access-prevention
+
+# Upload a file and list bucket contents
+echo "Cloud Storage Study Jam Demo" &gt; sample.txt
+gcloud storage cp sample.txt $BUCKET_NAME/docs/sample.txt
+gcloud storage ls --long $BUCKET_NAME/docs/</code></pre>
+
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 3: Granting Least-Privilege Access with Cloud IAM</h3>
+            <p>Instead of granting broad project-wide roles, bind IAM roles directly on the bucket resource. Common Cloud Storage IAM roles include <code>roles/storage.objectViewer</code> (read-only), <code>roles/storage.objectCreator</code> (upload-only without delete/overwrite), and <code>roles/storage.objectUser</code> (full object read/write):</p>
+            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code># Grant read-only object access to an application service account
+gcloud storage buckets add-iam-policy-binding $BUCKET_NAME \
+    --member="serviceAccount:backend-reader@${PROJECT_ID}.iam.gserviceaccount.com" \
+    --role="roles/storage.objectViewer"
+
+# Enable Object Versioning to protect against accidental deletion or overwrites
+gcloud storage buckets update $BUCKET_NAME --versioning</code></pre>
+
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Step 4: Automating Cost Optimization with Object Lifecycle Rules</h3>
+            <p>To keep cloud storage bills low automatically, attach an <strong>Object Lifecycle Management</strong> JSON policy. The policy below transitions objects from <code>STANDARD</code> to <code>NEARLINE</code> after 30 days, moves them to <code>COLDLINE</code> after 90 days, and permanently deletes non-current object versions after 60 days:</p>
+            <pre style="background: var(--color-surface); padding: 1rem; border-radius: 8px; overflow-x: auto; margin-bottom: 1.5rem; color: #a5b4fc; font-family: monospace;"><code>cat &lt;&lt; 'EOF' &gt; lifecycle.json
+{
+  "rule": [
+    {
+      "action": {
+        "type": "SetStorageClass",
+        "storageClass": "NEARLINE"
+      },
+      "condition": {
+        "age": 30,
+        "matchesStorageClass": ["STANDARD"]
+      }
+    },
+    {
+      "action": {
+        "type": "SetStorageClass",
+        "storageClass": "COLDLINE"
+      },
+      "condition": {
+        "age": 90,
+        "matchesStorageClass": ["NEARLINE"]
+      }
+    },
+    {
+      "action": {
+        "type": "Delete"
+      },
+      "condition": {
+        "daysSinceNoncurrentTime": 60,
+        "isLive": false
+      }
+    }
+  ]
+}
+EOF
+
+# Apply the lifecycle configuration to the bucket
+gcloud storage buckets update $BUCKET_NAME --lifecycle-file=lifecycle.json</code></pre>
+
+            <h3 style="color: var(--color-text); margin-top: 2.5rem; font-size: 1.8rem; margin-bottom: 1rem;">Summary</h3>
+            <p>Mastering Google Cloud Storage comes down to three habits: enforcing Uniform Bucket-Level Access with least-privilege IAM, enabling Object Versioning or Soft Delete for critical data, and automating storage tier transitions with Lifecycle Management rules so you never pay Standard storage rates for cold archival data.</p>
+
+            <!-- Mermaid JS -->
+            <script type="module">
+              import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+              mermaid.initialize({ startOnLoad: true, theme: 'dark' });
+            </script>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer>
+      <div class="container footer-content">
+        <div class="footer-social-links">
+          <a href="https://github.com/mesuecollins" target="_blank" rel="noopener noreferrer" class="social-icon" aria-label="GitHub" title="GitHub (@mesuecollins)"><i class="fa-brands fa-github"></i></a>
+          <a href="https://x.com/mesuecollins" target="_blank" rel="noopener noreferrer" class="social-icon" aria-label="X (Twitter)" title="X / Twitter (@mesuecollins)"><i class="fa-brands fa-x-twitter"></i></a>
+          <a href="https://www.linkedin.com/in/collins-m-b45837103/" target="_blank" rel="noopener noreferrer" class="social-icon" aria-label="LinkedIn" title="LinkedIn"><i class="fa-brands fa-linkedin-in"></i></a>
+          <a href="mailto:collinsmesue@macz.tech" class="social-icon" aria-label="Email" title="Email (collinsmesue@macz.tech)"><i class="fa-solid fa-envelope"></i></a>
+        </div>
+        <p>&copy; 2026 Collins Mesue.</p>
+      </div>
+    </footer>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+
+</html>
